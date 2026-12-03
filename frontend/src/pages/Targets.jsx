@@ -67,41 +67,29 @@ function normalizeText(value) {
 
 // Xac dinh trang thai muc tieu
 function getStatus(item) {
+  // Neu Backend da tra ve trang thai da chuan hoa thi su dung truoc.
+  const effectiveStatus = normalizeText(item.effective_status || "");
+
+  if (effectiveStatus === "hoan thanh") return "completed";
+  if (effectiveStatus === "qua han") return "overdue";
+  if (effectiveStatus === "dang thuc hien") return "in_progress";
+
+  // Khong de status cu "Dang thuc hien" ghi de deadline da qua.
   const rawStatus = normalizeText(
     getValue(item, ["status", "target_status"], "")
   );
+  const progress = getProgress(item);
 
-  // Uu tien trang thai co san trong du lieu
+  // Muc tieu hoan thanh duoc uu tien cao nhat.
   if (
+    progress >= 100 ||
     rawStatus.includes("hoan thanh") ||
     rawStatus.includes("completed")
   ) {
     return "completed";
   }
 
-  if (
-    rawStatus.includes("qua han") ||
-    rawStatus.includes("overdue")
-  ) {
-    return "overdue";
-  }
-
-  if (
-    rawStatus.includes("dang thuc hien") ||
-    rawStatus.includes("in_progress") ||
-    rawStatus.includes("in progress")
-  ) {
-    return "in_progress";
-  }
-
-  // Neu khong co trang thai, xac dinh theo tien do
-  const progress = getProgress(item);
-
-  if (progress >= 100) {
-    return "completed";
-  }
-
-  // Kiem tra han neu trang thai chua duoc xac dinh
+  // Qua han neu deadline nho hon ngay hien tai.
   const deadline = getValue(
     item,
     ["deadline", "end_date", "target_date"],
@@ -109,15 +97,16 @@ function getStatus(item) {
   );
 
   if (deadline) {
-    const date = new Date(deadline);
+    const deadlineText = String(deadline).slice(0, 10);
+    const now = new Date();
+    const todayText = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
 
-    if (!Number.isNaN(date.getTime())) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      if (date < today) {
-        return "overdue";
-      }
+    if (deadlineText && deadlineText < todayText) {
+      return "overdue";
     }
   }
 
@@ -177,12 +166,10 @@ function Targets({ token }) {
   const [saveError, setSaveError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [form, setForm] = useState({
-    student_id: "",
     subject_id: "",
     target_name: "",
     target_description: "",
-    start_date: "",
-    deadline: ""
+    duration_days: "7"
   });
 
   function changeField(event) {
@@ -199,11 +186,6 @@ function Targets({ token }) {
       setSaveError("Không có phiên đăng nhập. Vui lòng đăng nhập lại.");
       return;
     }
-    if (form.deadline < form.start_date) {
-      setSaveError("Hạn hoàn thành không được trước ngày bắt đầu.");
-      return;
-    }
-
     setSaving(true);
     try {
       const response = await fetch(`${API}/api/targets`, {
@@ -213,12 +195,10 @@ function Targets({ token }) {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          student_id: form.student_id.trim(),
           subject_id: form.subject_id.trim(),
           target_name: form.target_name.trim(),
           target_description: form.target_description.trim(),
-          start_date: form.start_date,
-          deadline: form.deadline
+          duration_days: Number(form.duration_days)
         })
       });
       const result = await response.json().catch(() => ({}));
@@ -233,8 +213,8 @@ function Targets({ token }) {
       // Chi cap nhat giao dien sau khi Backend xac nhan da luu.
       setShowCreate(false);
       setForm({
-        student_id: "", subject_id: "", target_name: "",
-        target_description: "", start_date: "", deadline: ""
+        subject_id: "", target_name: "",
+        target_description: "", duration_days: "7"
       });
       setSearch("");
       setStatusFilter("all");
@@ -327,8 +307,8 @@ function Targets({ token }) {
   // Mo hop thoai xac nhan xoa (chi muc tieu tao them)
   function openDelete(item) {
     const id = String(getValue(item, ["target_id", "id"], ""));
-    const match = /^TG(\d+)$/.exec(id);
-    if (!match || Number(match[1]) <= 300) return;
+    const isUserCreatedTarget = /^TG[0-9A-F]{32}$/i.test(id);
+    if (!isUserCreatedTarget) return;
     setSelectedTarget(null);
     setEditingTarget(null);
     setShowCreate(false);
@@ -346,8 +326,8 @@ function Targets({ token }) {
       return;
     }
     const targetId = String(getValue(deletingTarget, ["target_id", "id"], ""));
-    const match = /^TG(\d+)$/.exec(targetId);
-    if (!match || Number(match[1]) <= 300) {
+    const isUserCreatedTarget = /^TG[0-9A-F]{32}$/i.test(targetId);
+    if (!isUserCreatedTarget) {
       setDeleteError("Không được xóa mục tiêu dữ liệu mẫu.");
       return;
     }
@@ -379,19 +359,41 @@ function Targets({ token }) {
     }
   }
 
-  // Lay danh sach muc tieu tu FastAPI
+  // Lay danh sach muc tieu cua tai khoan dang dang nhap
   async function loadTargets() {
     setLoading(true);
     setError("");
 
+    if (!token) {
+      setTargets([]);
+      setError("Không tìm thấy access token. Vui lòng đăng nhập lại.");
+      setLoading(false);
+      return;
+    }
+
     try {
-      const response = await fetch(`${API}/api/targets`);
+      const response = await fetch(`${API}/api/targets`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+      });
+
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error("Không tải được danh sách mục tiêu");
+        const detail = result.detail;
+        const message = Array.isArray(detail)
+          ? detail.map((item) => item.msg).join("; ")
+          : typeof detail === "string"
+            ? detail
+            : `Không tải được danh sách mục tiêu (HTTP ${response.status})`;
+        throw new Error(message);
       }
 
-      const data = await response.json();
+      const data = Array.isArray(result) ? result : result.targets;
 
       if (!Array.isArray(data)) {
         throw new Error("Dữ liệu mục tiêu không hợp lệ");
@@ -407,7 +409,7 @@ function Targets({ token }) {
 
   useEffect(() => {
     loadTargets();
-  }, []);
+  }, [token]);
 
   // Tim kiem va loc muc tieu
   const filteredTargets = targets.filter((item) => {
@@ -654,8 +656,8 @@ function Targets({ token }) {
                   const progress = getProgress(item);
                   const status = getStatus(item);
                   const targetId = String(getValue(item, ["target_id", "id"], ""));
-                  const match = /^TG(\d+)$/.exec(targetId);
-                  const canDelete = Boolean(match && Number(match[1]) > 300);
+                  // Chi cho phep xoa muc tieu moi tao (ma TG + UUID 32 ky tu).
+                  const canDelete = /^TG[0-9A-F]{32}$/i.test(targetId);
 
                   return (
                     <tr
@@ -1081,7 +1083,6 @@ function Targets({ token }) {
             </div>
             <form onSubmit={createTarget} style={{ display: "grid", gap: 14 }}>
               {[
-                { name: "student_id", label: "Mã sinh viên", placeholder: "VD: SV0001" },
                 { name: "subject_id", label: "Mã môn học", placeholder: "VD: MH0001" },
                 { name: "target_name", label: "Tên mục tiêu", placeholder: "VD: Đạt điểm 9.0 môn Máy học", minLength: 3 }
               ].map((field) => (
@@ -1098,19 +1099,15 @@ function Targets({ token }) {
                   rows={3} placeholder="Nhập mô tả mục tiêu..."
                   style={{ padding: 11, border: "1px solid #cbd5e1", borderRadius: 8, fontWeight: 400 }} />
               </label>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
-                <label style={{ display: "grid", gap: 6, fontWeight: 600 }}>
-                  Ngày bắt đầu *
-                  <input type="date" name="start_date" value={form.start_date} onChange={changeField}
-                    required style={{ padding: 11, border: "1px solid #cbd5e1", borderRadius: 8 }} />
-                </label>
-                <label style={{ display: "grid", gap: 6, fontWeight: 600 }}>
-                  Hạn hoàn thành *
-                  <input type="date" name="deadline" value={form.deadline} onChange={changeField}
-                    min={form.start_date || undefined} required
-                    style={{ padding: 11, border: "1px solid #cbd5e1", borderRadius: 8 }} />
-                </label>
-              </div>
+              <label style={{ display: "grid", gap: 6, fontWeight: 600 }}>
+                Số ngày dự kiến hoàn thành *
+                <input type="number" name="duration_days" value={form.duration_days}
+                  onChange={changeField} min="1" max="3650" step="1" required
+                  style={{ padding: 11, border: "1px solid #cbd5e1", borderRadius: 8, fontWeight: 400 }} />
+                <span style={{ color: "#64748b", fontSize: 13, fontWeight: 400 }}>
+                  Ngày bắt đầu và hạn hoàn thành sẽ được hệ thống tự động xác định.
+                </span>
+              </label>
               {saveError && <p role="alert" style={{ color: "#b91c1c", margin: 0 }}>{saveError}</p>}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
                 <button type="button" disabled={saving} onClick={() => setShowCreate(false)}

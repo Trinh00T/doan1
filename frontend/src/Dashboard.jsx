@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   LayoutDashboard,
@@ -12,7 +12,8 @@ import {
   Users,
   CheckCircle2,
   Clock3,
-  LogOut
+  LogOut,
+  RefreshCw,
 } from "lucide-react";
 
 import {
@@ -22,7 +23,7 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-  Tooltip
+  Tooltip,
 } from "recharts";
 
 import Targets from "./pages/Targets";
@@ -30,37 +31,65 @@ import ProgressAnalysis from "./pages/ProgressAnalysis";
 import Prediction from "./pages/Prediction";
 import AlertsScheduling from "./pages/AlertsScheduling";
 import Reports from "./pages/Reports";
+
 import "./App.css";
 
-const API = ((import.meta.env.DEV ? "http://127.0.0.1:8000" : "https://studyprogress.onrender.com") + "");
 
-// 6 NHOM CHUC NANG CHINH
+// =====================================================
+// 1. CAU HINH API
+// =====================================================
+
+const API = import.meta.env.DEV
+  ? "http://127.0.0.1:8000"
+  : "https://studyprogress.onrender.com";
+
+
+// =====================================================
+// 2. MENU CHUC NANG
+// =====================================================
+
 const menu = [
   {
     name: "Dashboard tổng quan",
-    icon: LayoutDashboard
+    icon: LayoutDashboard,
   },
   {
     name: "Mục tiêu và kế hoạch",
-    icon: Target
+    icon: Target,
   },
   {
     name: "Phân tích tiến độ",
-    icon: ChartNoAxesCombined
+    icon: ChartNoAxesCombined,
   },
   {
     name: "Dự báo Machine Learning",
-    icon: BrainCircuit
+    icon: BrainCircuit,
   },
   {
     name: "Cảnh báo và điều chỉnh",
-    icon: TriangleAlert
+    icon: TriangleAlert,
   },
   {
     name: "Báo cáo và đánh giá",
-    icon: FileBarChart
-  }
+    icon: FileBarChart,
+  },
 ];
+
+
+// =====================================================
+// 3. HAM DINH DANG SO
+// =====================================================
+
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString("vi-VN", {
+    maximumFractionDigits: 2,
+  });
+}
+
+
+// =====================================================
+// 4. COMPONENT DASHBOARD
+// =====================================================
 
 function Dashboard({ user, token, onLogout }) {
   const [students, setStudents] = useState([]);
@@ -68,59 +97,127 @@ function Dashboard({ user, token, onLogout }) {
   const [error, setError] = useState("");
   const [selectedMenu, setSelectedMenu] = useState(0);
 
-  // Tai lai du lieu moi khi quay ve Dashboard tong quan.
+  // ===================================================
+  // 5. TAI DU LIEU DASHBOARD
+  // ===================================================
+
+  async function loadDashboard(signal) {
+    if (!token) {
+      setStudents([]);
+      setError(
+        "Không tìm thấy access token. Vui lòng đăng nhập lại."
+      );
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `${API}/api/dashboard`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          cache: "no-store",
+          signal,
+        }
+      );
+
+      const data = await response.json().catch(() => null);
+
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(
+          "Phiên đăng nhập đã hết hạn hoặc không có quyền truy cập. Vui lòng đăng nhập lại."
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data?.detail === "string"
+            ? data.detail
+            : `Không thể tải Dashboard (HTTP ${response.status}).`
+        );
+      }
+
+      if (!Array.isArray(data)) {
+        throw new Error(
+          "Dữ liệu Dashboard không đúng định dạng."
+        );
+      }
+
+      if (!signal?.aborted) {
+        setStudents(data);
+      }
+
+    } catch (err) {
+      if (err.name === "AbortError") return;
+
+      setStudents([]);
+      setError(
+        err.message || "Không thể tải dữ liệu Dashboard."
+      );
+
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
+    }
+  }
+
+
+  // ===================================================
+  // 6. TU DONG TAI DASHBOARD
+  // ===================================================
+
   useEffect(() => {
     if (selectedMenu !== 0) return;
 
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
 
-    fetch(`${API}/api/dashboard`, { signal: controller.signal, cache: "no-store" })
-      .then((res) => {
-        if (!res.ok) throw new Error("Không tải được Dashboard");
-        return res.json();
-      })
-      .then((data) => {
-        if (!Array.isArray(data)) {
-          throw new Error("Dữ liệu Dashboard không hợp lệ");
-        }
-        if (!controller.signal.aborted) setStudents(data);
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError" && !controller.signal.aborted) {
-          setError(err.message);
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    loadDashboard(controller.signal);
 
-    return () => controller.abort();
-  }, [selectedMenu]);
+    return () => {
+      controller.abort();
+    };
 
-  // TINH TOAN THONG KE
+  }, [selectedMenu, token]);
+
+
+  // ===================================================
+  // 7. TINH TOAN THONG KE
+  // ===================================================
+
   const totalStudents = students.length;
 
   const totalTargets = students.reduce(
-    (sum, s) => sum + s.total_targets,
+    (sum, item) =>
+      sum + Number(item.total_targets || 0),
     0
   );
 
   const completed = students.reduce(
-    (sum, s) => sum + s.completed_targets,
+    (sum, item) =>
+      sum + Number(item.completed_targets || 0),
     0
   );
 
   const overdue = students.reduce(
-    (sum, s) => sum + s.overdue_targets,
+    (sum, item) =>
+      sum + Number(item.overdue_targets || 0),
     0
   );
 
   const avgProgress = totalTargets
     ? students.reduce(
-        (sum, s) =>
-          sum + s.avg_progress_pct * s.total_targets,
+        (sum, item) =>
+          sum +
+          Number(item.avg_progress_pct || 0) *
+          Number(item.total_targets || 0),
         0
       ) / totalTargets
     : 0;
@@ -129,40 +226,58 @@ function Dashboard({ user, token, onLogout }) {
     ? (completed / totalTargets) * 100
     : 0;
 
-  // DU LIEU BIEU DO
-  const chartData = students.slice(0, 10).map((s) => ({
-    name: s.student_id,
-    progress: s.avg_progress_pct
-  }));
 
-  // CAC THE THONG KE
+  // ===================================================
+  // 8. DU LIEU BIEU DO
+  // ===================================================
+
+  const chartData = useMemo(() => {
+    return students.map((item) => ({
+      name: item.student_id || "Sinh viên",
+      progress: Number(item.avg_progress_pct || 0),
+    }));
+  }, [students]);
+
+
+  // ===================================================
+  // 9. CAC THE THONG KE
+  // ===================================================
+
   const cards = [
     {
-      label: "Tổng sinh viên",
+      label: "Tài khoản được thống kê",
       value: totalStudents,
-      icon: Users
+      icon: Users,
     },
     {
       label: "Tổng mục tiêu",
       value: totalTargets,
-      icon: Target
+      icon: Target,
     },
     {
       label: "Mục tiêu hoàn thành",
       value: completed,
-      icon: CheckCircle2
+      icon: CheckCircle2,
     },
     {
       label: "Tiến độ trung bình",
-      value: avgProgress.toFixed(2) + "%",
-      icon: Clock3
-    }
+      value: `${formatNumber(avgProgress)}%`,
+      icon: Clock3,
+    },
   ];
+
+
+  // ===================================================
+  // 10. RENDER GIAO DIEN
+  // ===================================================
 
   return (
     <div className="app">
 
+      {/* ============================================= */}
       {/* SIDEBAR */}
+      {/* ============================================= */}
+
       <aside className="sidebar">
 
         <div className="brand">
@@ -183,6 +298,7 @@ function Dashboard({ user, token, onLogout }) {
             return (
               <button
                 key={item.name}
+                type="button"
                 className={
                   selectedMenu === index
                     ? "menu-item active"
@@ -199,36 +315,41 @@ function Dashboard({ user, token, onLogout }) {
 
       </aside>
 
+
+      {/* ============================================= */}
       {/* NOI DUNG CHINH */}
+      {/* ============================================= */}
+
       <main className="main">
 
         {/* THANH TREN CUNG */}
+
         <header className="topbar">
 
           <div>
             <h2>Hệ thống quản lý tiến độ học tập</h2>
+
             <p>
               Phân tích và hỗ trợ điều chỉnh mục tiêu học tập
             </p>
           </div>
 
-          {/* THONG TIN NGUOI DUNG VA DANG XUAT */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "12px",
-              flexWrap: "wrap"
+              gap: 12,
+              flexWrap: "wrap",
             }}
           >
             <span
               style={{
-                fontSize: "14px",
+                fontSize: 14,
                 fontWeight: 600,
-                color: "#334155"
+                color: "#334155",
               }}
             >
-              {user?.full_name || "Sinh viên"}
+              {user?.full_name || user?.email || "Sinh viên"}
             </span>
 
             <div className="avatar">
@@ -241,15 +362,15 @@ function Dashboard({ user, token, onLogout }) {
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "7px",
+                gap: 7,
                 padding: "9px 13px",
                 border: "none",
-                borderRadius: "8px",
+                borderRadius: 8,
                 background: "#fee2e2",
                 color: "#b91c1c",
-                fontSize: "13px",
+                fontSize: 13,
                 fontWeight: 600,
-                cursor: "pointer"
+                cursor: "pointer",
               }}
             >
               <LogOut size={16} />
@@ -259,74 +380,116 @@ function Dashboard({ user, token, onLogout }) {
 
         </header>
 
+
+        {/* ============================================= */}
         {/* CAC TRANG CHUC NANG */}
+        {/* ============================================= */}
 
         {selectedMenu === 1 ? (
 
-          // CHUC NANG 2: QUAN LY MUC TIEU
           <Targets token={token} />
 
         ) : selectedMenu === 2 ? (
 
-          // CHUC NANG 3: PHAN TICH TIEN DO THEO THOI GIAN
-          <ProgressAnalysis />
+          <ProgressAnalysis token={token} />
 
         ) : selectedMenu === 3 ? (
 
-          // CHUC NANG 4: DU BAO LINEAR REGRESSION
-          <Prediction />
+          <Prediction token={token} />
 
         ) : selectedMenu === 4 ? (
 
-          // CHUC NANG 5: CANH BAO VA DIEU CHINH LICH HOC
-          <AlertsScheduling />
+          <AlertsScheduling token={token} />
 
         ) : selectedMenu === 5 ? (
 
-          // CHUC NANG 6: BAO CAO VA DANH GIA
-          <Reports />
-
-        ) : selectedMenu !== 0 ? (
-
-          // CAC CHUC NANG CHUA XAY DUNG
-          <section className="panel">
-            <h2>{menu[selectedMenu].name}</h2>
-
-            <p>
-              Chức năng này sẽ được xây dựng
-              ở bước tiếp theo.
-            </p>
-          </section>
+          <Reports token={token} />
 
         ) : (
 
-          // CHUC NANG 1: DASHBOARD TONG QUAN
+          // ===========================================
+          // DASHBOARD TONG QUAN
+          // ===========================================
+
           <>
-            {/* TIEU DE DASHBOARD */}
+
+            {/* TIEU DE */}
+
             <div className="page-heading">
               <div>
                 <h1>Dashboard tổng quan</h1>
+
                 <p>
                   Theo dõi kết quả và tiến độ học tập
-                  của sinh viên
+                  của tài khoản sinh viên
                 </p>
               </div>
             </div>
 
+
             {/* TRANG THAI TAI DU LIEU */}
+
             {loading && (
               <p>Đang tải dữ liệu từ FastAPI...</p>
             )}
 
             {error && (
-              <p className="error">
-                Lỗi: {error}
-              </p>
+              <div
+                style={{
+                  padding: 15,
+                  marginBottom: 20,
+                  borderRadius: 9,
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  color: "#dc2626",
+                }}
+              >
+                {error}
+              </div>
             )}
+
+
+            {/* NOI DUNG KHI TAI THANH CONG */}
 
             {!loading && !error && (
               <>
+
+                {/* NUT LAM MOI */}
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    marginBottom: 15,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const controller = new AbortController();
+                      loadDashboard(controller.signal);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "10px 15px",
+                      background: "#eef2ff",
+                      color: "#4338ca",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <RefreshCw size={16} />
+                    Làm mới dữ liệu
+                  </button>
+                </div>
+
+
                 {/* CAC THE THONG KE */}
+
                 <div className="stats-grid">
 
                   {cards.map((card) => {
@@ -342,6 +505,7 @@ function Dashboard({ user, token, onLogout }) {
                         </div>
 
                         <p>{card.label}</p>
+
                         <h2>{card.value}</h2>
                       </div>
                     );
@@ -349,14 +513,17 @@ function Dashboard({ user, token, onLogout }) {
 
                 </div>
 
+
                 {/* BIEU DO VA TINH TRANG MUC TIEU */}
+
                 <div className="overview-grid">
 
                   {/* BIEU DO TIEN DO */}
+
                   <section className="panel">
 
                     <h3>
-                      Tiến độ của 10 sinh viên đầu tiên
+                      Tiến độ học tập
                     </h3>
 
                     <p>
@@ -365,46 +532,59 @@ function Dashboard({ user, token, onLogout }) {
 
                     <div className="chart-container">
 
-                      <ResponsiveContainer
-                        width="100%"
-                        height="100%"
-                      >
-                        <BarChart data={chartData}>
+                      {chartData.length > 0 ? (
+                        <ResponsiveContainer
+                          width="100%"
+                          height="100%"
+                        >
+                          <BarChart data={chartData}>
 
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                          />
+                            <CartesianGrid
+                              strokeDasharray="3 3"
+                            />
 
-                          <XAxis
-                            dataKey="name"
-                            fontSize={12}
-                          />
+                            <XAxis
+                              dataKey="name"
+                              fontSize={12}
+                            />
 
-                          <YAxis domain={[0, 100]} />
+                            <YAxis
+                              domain={[0, 100]}
+                            />
 
-                          <Tooltip />
+                            <Tooltip
+                              formatter={(value) => [
+                                `${formatNumber(value)}%`,
+                                "Tiến độ",
+                              ]}
+                            />
 
-                          <Bar
-                            dataKey="progress"
-                            name="Tiến độ"
-                            fill="#3979e8"
-                            radius={[5, 5, 0, 0]}
-                          />
+                            <Bar
+                              dataKey="progress"
+                              name="Tiến độ"
+                              fill="#3979e8"
+                              radius={[5, 5, 0, 0]}
+                            />
 
-                        </BarChart>
-                      </ResponsiveContainer>
+                          </BarChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <p>Chưa có dữ liệu biểu đồ.</p>
+                      )}
 
                     </div>
 
                   </section>
 
+
                   {/* TINH TRANG MUC TIEU */}
+
                   <section className="panel">
 
                     <h3>Tình trạng mục tiêu</h3>
 
                     <p>
-                      Tổng hợp dữ liệu toàn hệ thống
+                      Tổng hợp dữ liệu tài khoản hiện tại
                     </p>
 
                     <div className="progress-summary">
@@ -422,7 +602,10 @@ function Dashboard({ user, token, onLogout }) {
                     <div className="progress-track">
                       <div
                         style={{
-                          width: `${completionRate}%`
+                          width: `${Math.min(
+                            Math.max(completionRate, 0),
+                            100
+                          )}%`,
                         }}
                       />
                     </div>
@@ -434,7 +617,9 @@ function Dashboard({ user, token, onLogout }) {
 
                     <div className="summary-row">
                       <span>Chưa hoàn thành</span>
-                      <b>{totalTargets - completed}</b>
+                      <b>
+                        {Math.max(totalTargets - completed, 0)}
+                      </b>
                     </div>
 
                     <div className="summary-row">
@@ -446,13 +631,18 @@ function Dashboard({ user, token, onLogout }) {
 
                 </div>
 
-                {/* BANG DANH SACH SINH VIEN */}
+
+                {/* BANG CHI TIET */}
+
                 <section className="panel">
 
-                  <h3>Danh sách tiến độ sinh viên</h3>
+                  <h3>
+                    Thông tin tiến độ học tập
+                  </h3>
 
                   <p>
-                    Dữ liệu lấy từ API Dashboard
+                    Dữ liệu lấy từ API Dashboard của tài khoản
+                    đang đăng nhập.
                   </p>
 
                   <div className="table-wrapper">
@@ -463,7 +653,7 @@ function Dashboard({ user, token, onLogout }) {
                         <tr>
                           <th>Mã sinh viên</th>
                           <th>Số mục tiêu</th>
-                          <th>Tiến độ TB</th>
+                          <th>Tiến độ trung bình</th>
                           <th>Hoàn thành</th>
                           <th>Quá hạn</th>
                           <th>Trạng thái lịch học</th>
@@ -472,29 +662,49 @@ function Dashboard({ user, token, onLogout }) {
 
                       <tbody>
 
-                        {students.slice(0, 10).map((s) => (
-
-                          <tr key={s.student_id}>
-
+                        {students.map((item, index) => (
+                          <tr
+                            key={`${item.student_id}-${index}`}
+                          >
                             <td>
-                              <b>{s.student_id}</b>
+                              <b>{item.student_id}</b>
                             </td>
 
-                            <td>{s.total_targets}</td>
-
                             <td>
-                              {s.avg_progress_pct}%
+                              {item.total_targets}
                             </td>
 
-                            <td>{s.completed_targets}</td>
+                            <td>
+                              {formatNumber(item.avg_progress_pct)}%
+                            </td>
 
-                            <td>{s.overdue_targets}</td>
+                            <td>
+                              {item.completed_targets}
+                            </td>
 
-                            <td>{s.schedule_status}</td>
+                            <td>
+                              {item.overdue_targets}
+                            </td>
 
+                            <td>
+                              {item.schedule_status}
+                            </td>
                           </tr>
-
                         ))}
+
+                        {students.length === 0 && (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              style={{
+                                textAlign: "center",
+                                padding: 20,
+                              }}
+                            >
+                              Chưa có dữ liệu học tập.
+                            </td>
+                          </tr>
+                        )}
 
                       </tbody>
 
@@ -506,6 +716,7 @@ function Dashboard({ user, token, onLogout }) {
 
               </>
             )}
+
           </>
 
         )}

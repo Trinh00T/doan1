@@ -1,47 +1,28 @@
 
 import os
-import sqlite3
-from pathlib import Path
-from datetime import datetime, timedelta, timezone
-
 import bcrypt
 import jwt
+import psycopg
 
+from dotenv import load_dotenv
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
 
-
-# =====================================
-# 1. CAU HINH DUONG DAN DATABASE
-# =====================================
-
-BASE_DIR = Path(__file__).resolve().parent
-
-# Tren may tinh: backend/users.db
-# Tren Render: cau hinh DATABASE_PATH=/var/data/users.db
-DB_PATH = Path(
-    os.getenv(
-        "DATABASE_PATH",
-        str(BASE_DIR / "users.db")
-    )
-)
-
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+from storage import get_connection
 
 
-# =====================================
-# 2. CAU HINH JWT
-# =====================================
+# 1. CAU HINH JWT
+load_dotenv()
 
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 
 if not SECRET_KEY:
-    raise RuntimeError(
-        "Chua cau hinh JWT_SECRET_KEY"
-    )
+    raise RuntimeError("Chua cau hinh JWT_SECRET_KEY")
 
 ALGORITHM = "HS256"
+TOKEN_ISSUER = "studyprogress-supabase"
 
 router = APIRouter(
     prefix="/api/auth",
@@ -51,63 +32,20 @@ router = APIRouter(
 security = HTTPBearer()
 
 
-# =====================================
-# 3. KET NOI SQLITE
-# =====================================
-
-def get_connection():
-    conn = sqlite3.connect(
-        DB_PATH,
-        timeout=30
-    )
-
-    conn.row_factory = sqlite3.Row
-
-    return conn
-
-
-# =====================================
-# 4. KHOI TAO BANG TAI KHOAN
-# =====================================
-
-def init_db():
-    with get_connection() as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL
-            )
-        """)
-
-
-init_db()
-
-
-# =====================================
-# 5. DU LIEU DANG KY
-# =====================================
-
+# 2. DU LIEU DANG KY
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2)
     email: EmailStr
     password: str = Field(min_length=8)
 
 
-# =====================================
-# 6. DU LIEU DANG NHAP
-# =====================================
-
+# 3. DU LIEU DANG NHAP
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
 
-# =====================================
-# 7. API DANG KY
-# =====================================
-
+# 4. DANG KY TAI KHOAN
 @router.post("/register", status_code=201)
 def register(data: RegisterRequest):
 
@@ -133,22 +71,17 @@ def register(data: RegisterRequest):
 
     try:
         with get_connection() as conn:
-            cursor = conn.execute(
+            user = conn.execute(
                 """
-                INSERT INTO users
+                INSERT INTO public.users
                 (full_name, email, password_hash)
-                VALUES (?, ?, ?)
+                VALUES (%s, %s, %s)
+                RETURNING id
                 """,
-                (
-                    full_name,
-                    email,
-                    password_hash
-                )
-            )
+                (full_name, email, password_hash)
+            ).fetchone()
 
-            user_id = cursor.lastrowid
-
-    except sqlite3.IntegrityError:
+    except psycopg.errors.UniqueViolation:
         raise HTTPException(
             status_code=409,
             detail="Email da duoc dang ky"
@@ -156,14 +89,11 @@ def register(data: RegisterRequest):
 
     return {
         "message": "Dang ky thanh cong",
-        "user_id": user_id
+        "user_id": user["id"]
     }
 
 
-# =====================================
-# 8. API DANG NHAP
-# =====================================
-
+# 5. DANG NHAP
 @router.post("/login")
 def login(data: LoginRequest):
 
@@ -172,31 +102,33 @@ def login(data: LoginRequest):
     with get_connection() as conn:
         user = conn.execute(
             """
-            SELECT *
-            FROM users
-            WHERE email = ?
+            SELECT id, full_name, email, password_hash
+            FROM public.users
+            WHERE email = %s
             """,
             (email,)
         ).fetchone()
 
-    if not user or not bcrypt.checkpw(
-        data.password.encode("utf-8"),
-        user["password_hash"].encode("utf-8")
+    if (
+        not user
+        or len(data.password.encode("utf-8")) > 72
+        or not bcrypt.checkpw(
+            data.password.encode("utf-8"),
+            user["password_hash"].encode("utf-8")
+        )
     ):
         raise HTTPException(
             status_code=401,
             detail="Email hoac mat khau khong dung"
         )
 
-    expire = (
-        datetime.now(timezone.utc)
-        + timedelta(hours=2)
-    )
+    expire = datetime.now(timezone.utc) + timedelta(hours=2)
 
     token = jwt.encode(
         {
             "sub": str(user["id"]),
-            "exp": expire
+            "exp": expire,
+            "iss": TOKEN_ISSUER
         },
         SECRET_KEY,
         algorithm=ALGORITHM
@@ -213,10 +145,7 @@ def login(data: LoginRequest):
     }
 
 
-# =====================================
-# 9. KIEM TRA TOKEN
-# =====================================
-
+# 6. KIEM TRA TAI KHOAN DANG NHAP
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
@@ -225,16 +154,16 @@ def get_current_user(
         payload = jwt.decode(
             credentials.credentials,
             SECRET_KEY,
-            algorithms=[ALGORITHM]
+            algorithms=[ALGORITHM],
+            issuer=TOKEN_ISSUER,
+            options={
+                "require": ["sub", "exp", "iss"]
+            }
         )
 
         user_id = int(payload["sub"])
 
-    except (
-        jwt.PyJWTError,
-        ValueError,
-        KeyError
-    ):
+    except (jwt.PyJWTError, ValueError, KeyError, TypeError):
         raise HTTPException(
             status_code=401,
             detail="Token khong hop le hoac het han"
@@ -244,8 +173,8 @@ def get_current_user(
         user = conn.execute(
             """
             SELECT id, full_name, email
-            FROM users
-            WHERE id = ?
+            FROM public.users
+            WHERE id = %s
             """,
             (user_id,)
         ).fetchone()
@@ -256,15 +185,10 @@ def get_current_user(
             detail="Tai khoan khong ton tai"
         )
 
-    return dict(user)
+    return user
 
 
-# =====================================
-# 10. API LAY THONG TIN TAI KHOAN
-# =====================================
-
+# 7. LAY THONG TIN TAI KHOAN
 @router.get("/me")
-def get_me(
-    user=Depends(get_current_user)
-):
+def get_me(user=Depends(get_current_user)):
     return user

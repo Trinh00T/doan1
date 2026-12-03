@@ -1,0 +1,301 @@
+﻿target_id,student_id,subject_id,target_name,target_description,start_date,deadline,target_completion_pct,status,created_at
+TG0001,SV001,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,88.42,Dang thuc hien,2026-09-01
+TG0002,SV001,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,41.53,Dang thuc hien,2026-09-01
+TG0003,SV001,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,70.81,Dang thuc hien,2026-09-01
+TG0004,SV002,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0005,SV002,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,54.83,Dang thuc hien,2026-09-01
+TG0006,SV002,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,99.12,Dang thuc hien,2026-09-01
+TG0007,SV003,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0008,SV003,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0009,SV003,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,47.35,Dang thuc hien,2026-09-01
+TG0010,SV004,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,77.03,Dang thuc hien,2026-09-01
+TG0011,SV004,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,57.51,Dang thuc hien,2026-09-01
+TG0012,SV004,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,95.97,Dang thuc hien,2026-09-01
+TG0013,SV005,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,98.58,Dang thuc hien,2026-09-01
+TG0014,SV005,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,48.92,Dang thuc hien,2026-09-01
+TG0015,SV005,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0016,SV006,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,38.11,Dang thuc hien,2026-09-01
+TG0017,SV006,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,84.55,Dang thuc hien,2026-09-01
+TG0018,SV006,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,82.48,Dang thuc hien,2026-09-01
+TG0019,SV007,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,91.35,Dang thuc hien,2026-09-01
+TG0020,SV007,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0021,SV007,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,65.44,Dang thuc hien,2026-09-01
+TG0022,SV008,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0023,SV008,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,37.78,Dang thuc hien,2026-09-01
+TG0024,SV008,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,67.58,Dang thuc hien,2026-09-01
+TG0025,SV009,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,53.71,Dang thuc hien,2026-09-01
+TG0026,SV009,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0027,SV009,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,72.03,Dang thuc hien,2026-09-01
+TG0028,SV010,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,60.34,Dang thuc hien,2026-09-01
+TG0029,SV010,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,77.92,Dang thuc hien,2026-09-01
+TG0030,SV010,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,64.11,Dang thuc hien,2026-09-01
+TG0031,SV011,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,80.14,Dang thuc hien,2026-09-01
+TG0032,SV011,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,81.16,Dang thuc hien,2026-09-01
+TG0033,SV011,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0034,SV012,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,56.16,Dang thuc hien,2026-09-01
+TG0035,SV012,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,96.39,Dang thuc hien,2026-09-01
+TG0036,SV012,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,84.27,Dang thuc hien,2026-09-01
+TG0037,SV013,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,89.09,Dang thuc hien,2026-09-01
+TG0038,SV013,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0039,SV013,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,76.03,Dang thuc hien,2026-09-01
+TG0040,SV014,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,35.47,Dang thuc hien,2026-09-01
+TG0041,SV014,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0042,SV014,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0043,SV015,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,93.61,Dang thuc hien,2026-09-01
+TG0044,SV015,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,75.99,Dang thuc hien,2026-09-01
+TG0045,SV015,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,87.58,Dang thuc hien,2026-09-01
+TG0046,SV016,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0047,SV016,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,89.71,Dang thuc hien,2026-09-01
+TG0048,SV016,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,54.74,Dang thuc hien,2026-09-01
+TG0049,SV017,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,79.02,Dang thuc hien,2026-09-01
+TG0050,SV017,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,43.84,Dang thuc hien,2026-09-01
+TG0051,SV017,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,96.97,Dang thuc hien,2026-09-01
+TG0052,SV018,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,61.54,Dang thuc hien,2026-09-01
+TG0053,SV018,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0054,SV018,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,48.51,Dang thuc hien,2026-09-01
+TG0055,SV019,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,98.79,Dang thuc hien,2026-09-01
+TG0056,SV019,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,61.02,Dang thuc hien,2026-09-01
+TG0057,SV019,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,39.33,Dang thuc hien,2026-09-01
+TG0058,SV020,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,75.93,Dang thuc hien,2026-09-01
+TG0059,SV020,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0060,SV020,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,76.17,Dang thuc hien,2026-09-01
+TG0061,SV021,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,58.06,Dang thuc hien,2026-09-01
+TG0062,SV021,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,55.19,Dang thuc hien,2026-09-01
+TG0063,SV021,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0064,SV022,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,97.38,Dang thuc hien,2026-09-01
+TG0065,SV022,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0066,SV022,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,43.15,Dang thuc hien,2026-09-01
+TG0067,SV023,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0068,SV023,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,74.32,Dang thuc hien,2026-09-01
+TG0069,SV023,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0070,SV024,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,60.24,Dang thuc hien,2026-09-01
+TG0071,SV024,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,66.57,Dang thuc hien,2026-09-01
+TG0072,SV024,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,74.31,Dang thuc hien,2026-09-01
+TG0073,SV025,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0074,SV025,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,40.6,Dang thuc hien,2026-09-01
+TG0075,SV025,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,68.18,Dang thuc hien,2026-09-01
+TG0076,SV026,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,89.69,Dang thuc hien,2026-09-01
+TG0077,SV026,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,85.23,Dang thuc hien,2026-09-01
+TG0078,SV026,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,51.42,Dang thuc hien,2026-09-01
+TG0079,SV027,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,61.54,Dang thuc hien,2026-09-01
+TG0080,SV027,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,63.14,Dang thuc hien,2026-09-01
+TG0081,SV027,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,53.33,Dang thuc hien,2026-09-01
+TG0082,SV028,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0083,SV028,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,88.17,Dang thuc hien,2026-09-01
+TG0084,SV028,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,66.47,Dang thuc hien,2026-09-01
+TG0085,SV029,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,72.0,Dang thuc hien,2026-09-01
+TG0086,SV029,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0087,SV029,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,65.93,Dang thuc hien,2026-09-01
+TG0088,SV030,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0089,SV030,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0090,SV030,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,45.15,Dang thuc hien,2026-09-01
+TG0091,SV031,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,36.73,Dang thuc hien,2026-09-01
+TG0092,SV031,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,63.24,Dang thuc hien,2026-09-01
+TG0093,SV031,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0094,SV032,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0095,SV032,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,91.75,Dang thuc hien,2026-09-01
+TG0096,SV032,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,97.68,Dang thuc hien,2026-09-01
+TG0097,SV033,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0098,SV033,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,55.07,Dang thuc hien,2026-09-01
+TG0099,SV033,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0100,SV034,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,54.09,Dang thuc hien,2026-09-01
+TG0101,SV034,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,73.03,Dang thuc hien,2026-09-01
+TG0102,SV034,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,49.53,Dang thuc hien,2026-09-01
+TG0103,SV035,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,63.09,Dang thuc hien,2026-09-01
+TG0104,SV035,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,63.25,Dang thuc hien,2026-09-01
+TG0105,SV035,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,88.1,Dang thuc hien,2026-09-01
+TG0106,SV036,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,65.07,Dang thuc hien,2026-09-01
+TG0107,SV036,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,54.17,Dang thuc hien,2026-09-01
+TG0108,SV036,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,91.19,Dang thuc hien,2026-09-01
+TG0109,SV037,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,77.82,Dang thuc hien,2026-09-01
+TG0110,SV037,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,77.15,Dang thuc hien,2026-09-01
+TG0111,SV037,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0112,SV038,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,48.51,Dang thuc hien,2026-09-01
+TG0113,SV038,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,56.34,Dang thuc hien,2026-09-01
+TG0114,SV038,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,44.28,Dang thuc hien,2026-09-01
+TG0115,SV039,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,80.38,Dang thuc hien,2026-09-01
+TG0116,SV039,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0117,SV039,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0118,SV040,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,60.66,Dang thuc hien,2026-09-01
+TG0119,SV040,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,59.08,Dang thuc hien,2026-09-01
+TG0120,SV040,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,50.53,Dang thuc hien,2026-09-01
+TG0121,SV041,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0122,SV041,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,98.37,Dang thuc hien,2026-09-01
+TG0123,SV041,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0124,SV042,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,73.23,Dang thuc hien,2026-09-01
+TG0125,SV042,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,66.33,Dang thuc hien,2026-09-01
+TG0126,SV042,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0127,SV043,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0128,SV043,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,86.24,Dang thuc hien,2026-09-01
+TG0129,SV043,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,94.67,Dang thuc hien,2026-09-01
+TG0130,SV044,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,89.75,Dang thuc hien,2026-09-01
+TG0131,SV044,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0132,SV044,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,54.42,Dang thuc hien,2026-09-01
+TG0133,SV045,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,93.33,Dang thuc hien,2026-09-01
+TG0134,SV045,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,99.49,Dang thuc hien,2026-09-01
+TG0135,SV045,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0136,SV046,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,89.41,Dang thuc hien,2026-09-01
+TG0137,SV046,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,79.05,Dang thuc hien,2026-09-01
+TG0138,SV046,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,85.81,Dang thuc hien,2026-09-01
+TG0139,SV047,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,62.1,Dang thuc hien,2026-09-01
+TG0140,SV047,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0141,SV047,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,84.65,Dang thuc hien,2026-09-01
+TG0142,SV048,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,74.37,Dang thuc hien,2026-09-01
+TG0143,SV048,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,81.34,Dang thuc hien,2026-09-01
+TG0144,SV048,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,78.9,Dang thuc hien,2026-09-01
+TG0145,SV049,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,92.28,Dang thuc hien,2026-09-01
+TG0146,SV049,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0147,SV049,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0148,SV050,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0149,SV050,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,91.16,Dang thuc hien,2026-09-01
+TG0150,SV050,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,52.19,Dang thuc hien,2026-09-01
+TG0151,SV051,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,84.86,Dang thuc hien,2026-09-01
+TG0152,SV051,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,70.13,Dang thuc hien,2026-09-01
+TG0153,SV051,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0154,SV052,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,60.7,Dang thuc hien,2026-09-01
+TG0155,SV052,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,74.56,Dang thuc hien,2026-09-01
+TG0156,SV052,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0157,SV053,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,54.35,Dang thuc hien,2026-09-01
+TG0158,SV053,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,94.39,Dang thuc hien,2026-09-01
+TG0159,SV053,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0160,SV054,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,73.26,Dang thuc hien,2026-09-01
+TG0161,SV054,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,90.32,Dang thuc hien,2026-09-01
+TG0162,SV054,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,93.47,Dang thuc hien,2026-09-01
+TG0163,SV055,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,82.22,Dang thuc hien,2026-09-01
+TG0164,SV055,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,78.35,Dang thuc hien,2026-09-01
+TG0165,SV055,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0166,SV056,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,99.42,Dang thuc hien,2026-09-01
+TG0167,SV056,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0168,SV056,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,34.34,Dang thuc hien,2026-09-01
+TG0169,SV057,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,50.41,Dang thuc hien,2026-09-01
+TG0170,SV057,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,72.05,Dang thuc hien,2026-09-01
+TG0171,SV057,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0172,SV058,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0173,SV058,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0174,SV058,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,91.52,Dang thuc hien,2026-09-01
+TG0175,SV059,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0176,SV059,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,61.95,Dang thuc hien,2026-09-01
+TG0177,SV059,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,85.86,Dang thuc hien,2026-09-01
+TG0178,SV060,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0179,SV060,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,66.06,Dang thuc hien,2026-09-01
+TG0180,SV060,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0181,SV061,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,50.88,Dang thuc hien,2026-09-01
+TG0182,SV061,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,59.53,Dang thuc hien,2026-09-01
+TG0183,SV061,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,65.54,Dang thuc hien,2026-09-01
+TG0184,SV062,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,89.87,Dang thuc hien,2026-09-01
+TG0185,SV062,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,36.51,Dang thuc hien,2026-09-01
+TG0186,SV062,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0187,SV063,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,56.75,Dang thuc hien,2026-09-01
+TG0188,SV063,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,42.54,Dang thuc hien,2026-09-01
+TG0189,SV063,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,57.96,Dang thuc hien,2026-09-01
+TG0190,SV064,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,81.88,Dang thuc hien,2026-09-01
+TG0191,SV064,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,66.08,Dang thuc hien,2026-09-01
+TG0192,SV064,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,62.57,Dang thuc hien,2026-09-01
+TG0193,SV065,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,63.42,Dang thuc hien,2026-09-01
+TG0194,SV065,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,90.15,Dang thuc hien,2026-09-01
+TG0195,SV065,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,48.04,Dang thuc hien,2026-09-01
+TG0196,SV066,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,30.29,Dang thuc hien,2026-09-01
+TG0197,SV066,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,51.72,Dang thuc hien,2026-09-01
+TG0198,SV066,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,81.89,Dang thuc hien,2026-09-01
+TG0199,SV067,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,51.57,Dang thuc hien,2026-09-01
+TG0200,SV067,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,83.85,Dang thuc hien,2026-09-01
+TG0201,SV067,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,64.41,Dang thuc hien,2026-09-01
+TG0202,SV068,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0203,SV068,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,76.17,Dang thuc hien,2026-09-01
+TG0204,SV068,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,77.46,Dang thuc hien,2026-09-01
+TG0205,SV069,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,39.3,Dang thuc hien,2026-09-01
+TG0206,SV069,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,75.02,Dang thuc hien,2026-09-01
+TG0207,SV069,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,64.51,Dang thuc hien,2026-09-01
+TG0208,SV070,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,99.81,Dang thuc hien,2026-09-01
+TG0209,SV070,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,92.14,Dang thuc hien,2026-09-01
+TG0210,SV070,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,66.71,Dang thuc hien,2026-09-01
+TG0211,SV071,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,62.61,Dang thuc hien,2026-09-01
+TG0212,SV071,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,59.24,Dang thuc hien,2026-09-01
+TG0213,SV071,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,92.89,Dang thuc hien,2026-09-01
+TG0214,SV072,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,59.22,Dang thuc hien,2026-09-01
+TG0215,SV072,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,51.25,Dang thuc hien,2026-09-01
+TG0216,SV072,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,70.82,Dang thuc hien,2026-09-01
+TG0217,SV073,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,99.84,Dang thuc hien,2026-09-01
+TG0218,SV073,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,36.47,Dang thuc hien,2026-09-01
+TG0219,SV073,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,99.62,Dang thuc hien,2026-09-01
+TG0220,SV074,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,98.99,Dang thuc hien,2026-09-01
+TG0221,SV074,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,83.93,Dang thuc hien,2026-09-01
+TG0222,SV074,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0223,SV075,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,47.17,Dang thuc hien,2026-09-01
+TG0224,SV075,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0225,SV075,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,63.16,Dang thuc hien,2026-09-01
+TG0226,SV076,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0227,SV076,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,60.42,Dang thuc hien,2026-09-01
+TG0228,SV076,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,53.97,Dang thuc hien,2026-09-01
+TG0229,SV077,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,54.18,Dang thuc hien,2026-09-01
+TG0230,SV077,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,46.19,Dang thuc hien,2026-09-01
+TG0231,SV077,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,73.78,Dang thuc hien,2026-09-01
+TG0232,SV078,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,88.73,Dang thuc hien,2026-09-01
+TG0233,SV078,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,94.29,Dang thuc hien,2026-09-01
+TG0234,SV078,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0235,SV079,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,73.34,Dang thuc hien,2026-09-01
+TG0236,SV079,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,39.64,Dang thuc hien,2026-09-01
+TG0237,SV079,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,61.43,Dang thuc hien,2026-09-01
+TG0238,SV080,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,55.35,Dang thuc hien,2026-09-01
+TG0239,SV080,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,69.9,Dang thuc hien,2026-09-01
+TG0240,SV080,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,94.17,Dang thuc hien,2026-09-01
+TG0241,SV081,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,70.79,Dang thuc hien,2026-09-01
+TG0242,SV081,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,54.32,Dang thuc hien,2026-09-01
+TG0243,SV081,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,51.11,Dang thuc hien,2026-09-01
+TG0244,SV082,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,79.05,Dang thuc hien,2026-09-01
+TG0245,SV082,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,49.43,Dang thuc hien,2026-09-01
+TG0246,SV082,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,92.92,Dang thuc hien,2026-09-01
+TG0247,SV083,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,68.76,Dang thuc hien,2026-09-01
+TG0248,SV083,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,74.63,Dang thuc hien,2026-09-01
+TG0249,SV083,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,62.1,Dang thuc hien,2026-09-01
+TG0250,SV084,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,54.76,Dang thuc hien,2026-09-01
+TG0251,SV084,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,73.53,Dang thuc hien,2026-09-01
+TG0252,SV084,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,63.25,Dang thuc hien,2026-09-01
+TG0253,SV085,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,66.8,Dang thuc hien,2026-09-01
+TG0254,SV085,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,84.59,Dang thuc hien,2026-09-01
+TG0255,SV085,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0256,SV086,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0257,SV086,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,48.43,Dang thuc hien,2026-09-01
+TG0258,SV086,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,77.17,Dang thuc hien,2026-09-01
+TG0259,SV087,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,74.3,Dang thuc hien,2026-09-01
+TG0260,SV087,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0261,SV087,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0262,SV088,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,62.45,Dang thuc hien,2026-09-01
+TG0263,SV088,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,51.47,Dang thuc hien,2026-09-01
+TG0264,SV088,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,72.11,Dang thuc hien,2026-09-01
+TG0265,SV089,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,39.33,Dang thuc hien,2026-09-01
+TG0266,SV089,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,78.7,Dang thuc hien,2026-09-01
+TG0267,SV089,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0268,SV090,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,43.56,Dang thuc hien,2026-09-01
+TG0269,SV090,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,40.43,Dang thuc hien,2026-09-01
+TG0270,SV090,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0271,SV091,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,63.72,Dang thuc hien,2026-09-01
+TG0272,SV091,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,74.97,Dang thuc hien,2026-09-01
+TG0273,SV091,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0274,SV092,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,44.06,Dang thuc hien,2026-09-01
+TG0275,SV092,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0276,SV092,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0277,SV093,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0278,SV093,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,93.91,Dang thuc hien,2026-09-01
+TG0279,SV093,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,64.82,Dang thuc hien,2026-09-01
+TG0280,SV094,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,52.97,Dang thuc hien,2026-09-01
+TG0281,SV094,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,98.92,Dang thuc hien,2026-09-01
+TG0282,SV094,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,87.46,Dang thuc hien,2026-09-01
+TG0283,SV095,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0284,SV095,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0285,SV095,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,64.76,Dang thuc hien,2026-09-01
+TG0286,SV096,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,79.41,Dang thuc hien,2026-09-01
+TG0287,SV096,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,88.74,Dang thuc hien,2026-09-01
+TG0288,SV096,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,56.69,Dang thuc hien,2026-09-01
+TG0289,SV097,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,100.0,Hoan thanh,2026-09-01
+TG0290,SV097,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,77.07,Dang thuc hien,2026-09-01
+TG0291,SV097,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,57.69,Dang thuc hien,2026-09-01
+TG0292,SV098,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,47.45,Dang thuc hien,2026-09-01
+TG0293,SV098,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,75.68,Dang thuc hien,2026-09-01
+TG0294,SV098,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,88.62,Dang thuc hien,2026-09-01
+TG0295,SV099,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,94.47,Dang thuc hien,2026-09-01
+TG0296,SV099,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,56.16,Dang thuc hien,2026-09-01
+TG0297,SV099,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,59.41,Dang thuc hien,2026-09-01
+TG0298,SV100,SUB001,Hoan thanh noi dung Python va bai tap thuc hanh,Muc tieu hoc tap mon Python trong hoc ky,2026-09-01,2026-10-30,75.95,Dang thuc hien,2026-09-01
+TG0299,SV100,SUB002,Nam vung thuat toan va giai bai tap,Muc tieu hoc tap mon Giai thuat trong hoc ky,2026-09-01,2026-10-30,51.09,Dang thuc hien,2026-09-01
+TG0300,SV100,SUB003,Hoan thanh noi dung SQL va bai tap co so du lieu,Muc tieu hoc tap mon Co so du lieu trong hoc ky,2026-09-01,2026-10-30,73.77,Dang thuc hien,2026-09-01

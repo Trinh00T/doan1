@@ -1,121 +1,82 @@
 
 # MAIN.PY - BACKEND FASTAPI STUDYPROGRESS
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pathlib import Path
 from datetime import date
-from collections import defaultdict
-import json
-import os
 
-# Mo hinh du bao Linear Regression
-from prediction import predict_target
+from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
-# Cac router hien tai
-from auth import router as auth_router
+from auth import router as auth_router, get_current_user
 from target_routes import router as target_router
-from task_routes import router as task_router
+
+# THEM schedule_router DE SU DUNG API DE XUAT LICH HOC
+from task_routes import (
+    router as task_router,
+    schedule_router
+)
+
 from time_routes import router as time_router
 from resource_routes import router as resource_router
-from alert_routes import router as alert_router
-from schedule_routes import router as schedule_router
+from availability_routes import router as availability_router
+
+from storage import user_connection
+from prediction import predict_target
 
 
+# =========================================================
 # 1. KHOI TAO FASTAPI
+# =========================================================
+
 app = FastAPI(
     title="Student Progress Management API",
     description=(
-        "He thong ho tro quan ly, "
-        "phan tich va du bao tien do hoc tap"
+        "He thong ho tro quan ly, phan tich "
+        "va du bao tien do hoc tap"
     ),
     version="1.0.0"
 )
 
 
-# 2. KET NOI TAT CA ROUTER
-app.include_router(auth_router)
-app.include_router(target_router)
-app.include_router(task_router)
-app.include_router(time_router)
-app.include_router(resource_router)
-app.include_router(alert_router)
-app.include_router(schedule_router)
+# =========================================================
+# 2. CAU HINH CORS
+# =========================================================
 
-
-# 3. CAU HINH CORS
-# Ho tro Frontend local tu cong 5173 den 5179
-# Dong thoi ho tro Frontend tren Vercel
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://doan1-pi.vercel.app"
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "https://doan1-pi.vercel.app",
     ],
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1):517[3-9]",
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 
-# 4. DUONG DAN DU LIEU
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = Path(
-    os.getenv("DATA_DIR", str(BASE_DIR / "data"))
-)
+# =========================================================
+# 3. DANG KY CAC ROUTER
+# =========================================================
+
+app.include_router(auth_router)
+app.include_router(target_router)
+app.include_router(task_router)
+
+# API DE XUAT LICH HOC
+app.include_router(schedule_router)
+
+app.include_router(time_router)
+app.include_router(resource_router)
+app.include_router(availability_router)
 
 
-# 5. DOC FILE JSON
-def read_json(filename):
-    file_path = DATA_DIR / filename
+# =========================================================
+# 4. API KIEM TRA BACKEND
+# =========================================================
 
-    if not file_path.exists():
-        raise HTTPException(
-            status_code=404,
-            detail=f"Khong tim thay file {filename}"
-        )
-
-    with open(file_path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-# 6. KIEM TRA MUC TIEU DA HOAN THANH
-def is_completed(target):
-    status = str(
-        target.get("status", "")
-    ).strip().lower()
-
-    progress = float(
-        target.get("target_completion_pct") or 0
-    )
-
-    return (
-        status in ["hoan thanh", "hoàn thành"]
-        or progress >= 100
-    )
-
-
-# 7. KIEM TRA MUC TIEU QUA HAN
-def is_overdue(target, today):
-    if is_completed(target):
-        return False
-
-    deadline = target.get("deadline")
-
-    if not deadline:
-        return False
-
-    try:
-        deadline_date = date.fromisoformat(
-            str(deadline)
-        )
-        return deadline_date < today
-
-    except (ValueError, TypeError):
-        return False
-
-
-# API 1: KIEM TRA BACKEND
 @app.get("/")
 def home():
     return {
@@ -125,240 +86,397 @@ def home():
     }
 
 
-# API 2: DASHBOARD DONG BO DU LIEU
+# =========================================================
+# 5. DASHBOARD TONG QUAN
+# =========================================================
+
 @app.get("/api/dashboard")
-def get_dashboard():
-    targets = read_json("targets.json")
-    old_dashboard = read_json("dashboard.json")
+def get_dashboard(user=Depends(get_current_user)):
 
-    if not isinstance(targets, list):
-        raise HTTPException(
-            status_code=500,
-            detail="Du lieu targets.json khong hop le"
-        )
-
-    if not isinstance(old_dashboard, list):
-        raise HTTPException(
-            status_code=500,
-            detail="Du lieu dashboard.json khong hop le"
-        )
-
+    user_id = user["id"]
     today = date.today()
 
-    # Nhom muc tieu theo sinh vien
-    targets_by_student = defaultdict(list)
+    with user_connection(user_id) as conn:
 
-    for target in targets:
-        student_id = str(
-            target.get("student_id", "")
-        ).strip()
+        stats = conn.execute(
+            """
+            SELECT
+                COUNT(*) AS total_targets,
 
-        if student_id:
-            targets_by_student[student_id].append(
-                target
-            )
+                COUNT(*) FILTER (
+                    WHERE target_completion_pct >= 100
+                       OR LOWER(COALESCE(status, '')) IN (
+                           'hoan thanh',
+                           'hoàn thành'
+                       )
+                ) AS completed_targets,
 
-    # Giu lai du lieu thong ke cu
-    old_by_student = {
-        str(item.get("student_id")): item
-        for item in old_dashboard
-        if item.get("student_id")
-    }
+                COUNT(*) FILTER (
+                    WHERE deadline < %s
+                      AND target_completion_pct < 100
+                      AND LOWER(COALESCE(status, '')) NOT IN (
+                          'hoan thanh',
+                          'hoàn thành'
+                      )
+                ) AS overdue_targets,
 
-    # Bao gom sinh vien cu va sinh vien moi
-    all_student_ids = sorted(
-        set(old_by_student.keys())
-        | set(targets_by_student.keys())
-    )
+                COALESCE(
+                    AVG(target_completion_pct), 0
+                ) AS avg_progress_pct,
+
+                COALESCE(
+                    MIN(student_id), %s
+                ) AS student_id
+
+            FROM public.targets
+            WHERE user_id = %s
+            """,
+            (today, f"SV{user_id:04d}", user_id)
+        ).fetchone()
+
+    return [{
+        "student_id": stats["student_id"],
+
+        "total_targets": int(
+            stats["total_targets"] or 0
+        ),
+
+        "avg_progress_pct": round(
+            float(stats["avg_progress_pct"] or 0), 2
+        ),
+
+        "completed_targets": int(
+            stats["completed_targets"] or 0
+        ),
+
+        "overdue_targets": int(
+            stats["overdue_targets"] or 0
+        ),
+
+        "days_needed": 0,
+        "remaining_hours": 0,
+        "schedule_status": "Chua danh gia"
+    }]
+
+
+# =========================================================
+# 6. LICH SU TIEN DO - HO TRO PHAN TRANG
+# =========================================================
+
+@app.get("/api/progress-history")
+def get_progress_history(
+    limit: int = Query(default=100, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    user=Depends(get_current_user)
+):
+
+    user_id = user["id"]
+
+    with user_connection(user_id) as conn:
+
+        records = conn.execute(
+            """
+            SELECT *
+            FROM public.progress_history
+            WHERE user_id = %s
+            ORDER BY date DESC, target_id
+            LIMIT %s OFFSET %s
+            """,
+            (user_id, limit, offset)
+        ).fetchall()
+
+    return records
+
+
+# =========================================================
+# 7. CANH BAO TIEN DO BANG RULE-BASED
+# =========================================================
+
+@app.get("/api/alerts")
+def get_alerts(user=Depends(get_current_user)):
+
+    user_id = user["id"]
+
+    with user_connection(user_id) as conn:
+
+        records = conn.execute(
+            """
+            SELECT
+                h.student_id,
+                h.target_id,
+                h.date,
+                h.planned_progress_pct,
+                h.actual_progress_pct
+
+            FROM public.progress_history h
+
+            INNER JOIN public.targets t
+                ON t.target_id = h.target_id
+                AND t.user_id = h.user_id
+
+            WHERE h.user_id = %s
+
+              AND h.date = (
+                  SELECT MAX(h2.date)
+                  FROM public.progress_history h2
+                  WHERE h2.user_id = h.user_id
+                    AND h2.target_id = h.target_id
+              )
+
+            ORDER BY h.target_id
+            """,
+            (user_id,)
+        ).fetchall()
 
     results = []
 
-    for student_id in all_student_ids:
-        student_targets = (
-            targets_by_student.get(student_id, [])
+    for record in records:
+
+        planned = float(
+            record["planned_progress_pct"] or 0
         )
 
-        old_data = old_by_student.get(
-            student_id, {}
+        actual = float(
+            record["actual_progress_pct"] or 0
         )
 
-        total_targets = len(student_targets)
+        # Tinh muc cham tien do
+        # Dung planned - actual de tranh sai dau
+        gap = planned - actual
 
-        completed_targets = sum(
-            1 for target in student_targets
-            if is_completed(target)
-        )
+        # Phan loai nguy co
+        if gap >= 20:
 
-        overdue_targets = sum(
-            1 for target in student_targets
-            if is_overdue(target, today)
-        )
+            risk_level = "Cao"
 
-        if total_targets > 0:
-            total_progress = sum(
-                max(
-                    0,
-                    min(
-                        100,
-                        float(
-                            target.get(
-                                "target_completion_pct"
-                            ) or 0
-                        )
-                    )
-                )
-                for target in student_targets
+            message = (
+                "Tien do thuc te cham dang ke so voi ke hoach. "
+                "Can uu tien thoi gian cho muc tieu nay."
             )
 
-            avg_progress = round(
-                total_progress / total_targets,
-                2
+        elif gap >= 10:
+
+            risk_level = "Trung bình"
+
+            message = (
+                "Tien do thuc te dang cham hon ke hoach. "
+                "Nen tang thoi gian hoc va theo doi thuong xuyen."
             )
+
         else:
-            avg_progress = 0.0
+
+            risk_level = "Thấp"
+
+            message = (
+                "Tien do dang bam sat hoac vuot ke hoach. "
+                "Tiep tuc duy tri lich hoc hien tai."
+            )
 
         results.append({
-            "student_id": student_id,
-            "total_targets": total_targets,
-            "avg_progress_pct": avg_progress,
-            "completed_targets": completed_targets,
-            "overdue_targets": overdue_targets,
+            "student_id": record["student_id"],
+            "target_id": record["target_id"],
+            "date": str(record["date"]),
 
-            # Tam giu du lieu tong hop cu
-            "days_needed": old_data.get(
-                "days_needed", 0
+            "planned_progress_pct": round(
+                planned, 2
             ),
-            "remaining_hours": old_data.get(
-                "remaining_hours", 0
+
+            "actual_progress_pct": round(
+                actual, 2
             ),
-            "schedule_status": old_data.get(
-                "schedule_status",
-                "Chua danh gia"
-            )
+
+            "progress_gap_pct": round(
+                gap, 2
+            ),
+
+            "risk_level": risk_level,
+            "message": message,
+            "method": "Rule-Based Detection"
         })
 
     return results
 
 
-# API 3: DANH SACH MUC TIEU HOC TAP
-@app.get("/api/targets")
-def get_targets():
-    return read_json("targets.json")
+# =========================================================
+# 8. KET QUA DU BAO CUA TAI KHOAN
+# =========================================================
 
-
-# API 4: LICH SU TIEN DO HOC TAP
-@app.get("/api/progress-history")
-def get_progress_history():
-    return read_json("progress_history.json")
-
-
-# API 5: KET QUA DU BAO LINEAR REGRESSION
 @app.get("/api/forecasts")
-def get_forecasts():
-    return read_json("forecasts.json")
+def get_forecasts(user=Depends(get_current_user)):
+
+    user_id = user["id"]
+
+    with user_connection(user_id) as conn:
+
+        targets = conn.execute(
+            """
+            SELECT target_id
+            FROM public.targets
+            WHERE user_id = %s
+            ORDER BY created_at DESC, target_id
+            """,
+            (user_id,)
+        ).fetchall()
+
+    results = []
+
+    for target in targets:
+
+        result = predict_target(
+            target["target_id"],
+            user_id
+        )
+
+        if result is not None:
+            results.append(result)
+
+    return results
 
 
-# API 6: LICH HOC DE XUAT BAN DAU
+# =========================================================
+# 9. LICH HOC DA DUOC LUU
+# =========================================================
+
 @app.get("/api/study-schedule")
-def get_study_schedule():
-    return read_json("study_schedule.json")
+def get_study_schedule(user=Depends(get_current_user)):
+
+    user_id = user["id"]
+
+    with user_connection(user_id) as conn:
+
+        records = conn.execute(
+            """
+            SELECT
+                schedule_id,
+                target_id,
+                task_id,
+                date,
+                task_name,
+                priority,
+                allocated_hours
+            FROM public.study_schedule
+            WHERE user_id = %s
+            ORDER BY date, priority DESC, task_id
+            """,
+            (user_id,)
+        ).fetchall()
+
+    return records
 
 
-# API 7: DU BAO TRUC TIEP
+# =========================================================
+# 10. DU BAO TRUC TIEP CHO MOT MUC TIEU
+# =========================================================
+
 @app.get("/api/predict/{target_id}")
-def get_prediction(target_id: str):
-    result = predict_target(target_id)
+def get_prediction(
+    target_id: str,
+    user=Depends(get_current_user)
+):
+
+    result = predict_target(
+        target_id,
+        user["id"]
+    )
 
     if result is None:
         raise HTTPException(
             status_code=404,
             detail=(
-                "Khong tim thay muc tieu "
-                "hoac khong du du lieu"
+                "Chua du du lieu cua muc tieu nay de du bao. "
+                "Can bo sung lich su tien do hop le."
             )
         )
 
     return result
 
 
-# API 8: THONG KE THOI GIAN HOC
+# =========================================================
+# 11. THONG KE THOI GIAN HOC
+# =========================================================
+
 @app.get("/api/study-time-summary")
-def get_study_time_summary():
+def get_study_time_summary(user=Depends(get_current_user)):
 
-    # Doc du lieu lich hoc va gio hoc thuc te
-    schedules = read_json("study_schedule.json")
-    study_times = read_json("study_time.json")
+    user_id = user["id"]
 
-    if not isinstance(schedules, list):
-        raise HTTPException(
-            status_code=500,
-            detail="Du lieu study_schedule.json khong hop le"
-        )
+    with user_connection(user_id) as conn:
 
-    if not isinstance(study_times, list):
-        raise HTTPException(
-            status_code=500,
-            detail="Du lieu study_time.json khong hop le"
-        )
+        summary = conn.execute(
+            """
+            SELECT
+                COALESCE((
+                    SELECT SUM(allocated_hours)
+                    FROM public.study_schedule
+                    WHERE user_id = %s
+                ), 0) AS total_planned_hours,
 
-    # 1. Tinh tong gio ke hoach
-    total_planned_hours = 0.0
-    planned_target_ids = set()
+                COALESCE((
+                    SELECT SUM(study_hours)
+                    FROM public.study_time
+                    WHERE user_id = %s
+                ), 0) AS total_actual_hours,
 
-    for item in schedules:
-        target_id = item.get("target_id")
+                (
+                    SELECT COUNT(*)
+                    FROM public.study_schedule
+                    WHERE user_id = %s
+                ) AS planned_records,
 
-        if target_id:
-            planned_target_ids.add(str(target_id))
+                (
+                    SELECT COUNT(*)
+                    FROM public.study_time
+                    WHERE user_id = %s
+                ) AS actual_records,
 
-        try:
-            hours = float(
-                item.get("allocated_hours") or 0
-            )
-        except (TypeError, ValueError):
-            hours = 0
+                (
+                    SELECT COUNT(DISTINCT target_id)
+                    FROM public.study_schedule
+                    WHERE user_id = %s
+                ) AS targets_with_plan,
 
-        if hours > 0:
-            total_planned_hours += hours
+                (
+                    SELECT COUNT(DISTINCT target_id)
+                    FROM public.study_time
+                    WHERE user_id = %s
+                ) AS targets_with_actual_time
+            """,
+            (user_id,) * 6
+        ).fetchone()
 
-    # 2. Tinh tong gio hoc thuc te
-    total_actual_hours = 0.0
-    actual_target_ids = set()
+    planned = round(
+        float(summary["total_planned_hours"] or 0), 2
+    )
 
-    for item in study_times:
-        target_id = item.get("target_id")
+    actual = round(
+        float(summary["total_actual_hours"] or 0), 2
+    )
 
-        if target_id:
-            actual_target_ids.add(str(target_id))
-
-        try:
-            hours = float(
-                item.get("study_hours") or 0
-            )
-        except (TypeError, ValueError):
-            hours = 0
-
-        if hours > 0:
-            total_actual_hours += hours
-
-    # 3. Tra ve thong ke
     return {
-        "total_planned_hours": round(
-            total_planned_hours, 2
+        "total_planned_hours": planned,
+        "total_actual_hours": actual,
+
+        "planned_records": int(
+            summary["planned_records"] or 0
         ),
-        "total_actual_hours": round(
-            total_actual_hours, 2
+
+        "actual_records": int(
+            summary["actual_records"] or 0
         ),
-        "planned_records": len(schedules),
-        "actual_records": len(study_times),
-        "targets_with_plan": len(
-            planned_target_ids
+
+        "targets_with_plan": int(
+            summary["targets_with_plan"] or 0
         ),
-        "targets_with_actual_time": len(
-            actual_target_ids
+
+        "targets_with_actual_time": int(
+            summary["targets_with_actual_time"] or 0
         ),
-        "remaining_hours": None,
+
+        "remaining_hours": round(
+            max(planned - actual, 0), 2
+        ),
+
         "remaining_hours_status": (
-            "Chua du du lieu de tinh chinh xac"
+            "Thong ke tu du lieu tai khoan hien tai"
         )
     }

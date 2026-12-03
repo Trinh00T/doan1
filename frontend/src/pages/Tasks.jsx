@@ -78,7 +78,7 @@ function Tasks({ token, targetId }) {
     if (!token) return setError("Vui lòng đăng nhập lại.");
     if (!editingId && !targetId) return setError("Chưa chọn mục tiêu học tập.");
     if (form.task_name.trim().length < 3) return setError("Tên nhiệm vụ phải có ít nhất 3 ký tự.");
-    if (!form.deadline) return setError("Vui lòng chọn hạn hoàn thành.");
+    if (editingId && !form.deadline) return setError("Vui lòng chọn hạn hoàn thành.");
 
     setSaving(true);
     try {
@@ -86,9 +86,10 @@ function Tasks({ token, targetId }) {
       const payload = {
         task_name: form.task_name.trim(),
         task_description: form.task_description.trim(),
-        deadline: form.deadline,
         priority: form.priority,
-        ...(isEditing ? { status: form.status } : { target_id: String(targetId) }),
+        ...(isEditing
+          ? { deadline: form.deadline, status: form.status }
+          : { target_id: String(targetId) }),
       };
       const response = await fetch(
         isEditing ? `${API}/api/tasks/${encodeURIComponent(editingId)}` : `${API}/api/tasks`,
@@ -169,7 +170,17 @@ function Tasks({ token, targetId }) {
           <div style={{ marginBottom: 14 }}><label style={labelStyle}>Mã mục tiêu</label><input value={targetId || ""} disabled style={{ ...inputStyle, background: "#e2e8f0" }} /></div>
           <div style={{ marginBottom: 14 }}><label htmlFor="task-name" style={labelStyle}>Tên nhiệm vụ *</label><input id="task-name" name="task_name" value={form.task_name} onChange={changeForm} minLength={3} required placeholder="Ví dụ: Hoàn thành chương 1 báo cáo" style={inputStyle} /></div>
           <div style={{ marginBottom: 14 }}><label htmlFor="task-description" style={labelStyle}>Mô tả nhiệm vụ</label><textarea id="task-description" name="task_description" value={form.task_description} onChange={changeForm} rows={3} placeholder="Nhập nội dung cần thực hiện..." style={{ ...inputStyle, resize: "vertical" }} /></div>
-          <div style={{ marginBottom: 14 }}><label htmlFor="task-deadline" style={labelStyle}>Hạn hoàn thành *</label><input id="task-deadline" type="date" name="deadline" value={form.deadline} onChange={changeForm} required style={inputStyle} /></div>
+          {editingId ? (
+            <div style={{ marginBottom: 14 }}>
+              <label htmlFor="task-deadline" style={labelStyle}>Hạn hoàn thành *</label>
+              <input id="task-deadline" type="date" name="deadline" value={form.deadline}
+                onChange={changeForm} required style={inputStyle} />
+            </div>
+          ) : (
+            <p style={{ margin: "0 0 14px", color: "#64748b", fontSize: 13 }}>
+              Hạn hoàn thành sẽ tự động lấy theo hạn của mục tiêu. Thời gian ước lượng sẽ do hệ thống tính sau khi lưu.
+            </p>
+          )}
           <div style={{ marginBottom: 14 }}><label htmlFor="task-priority" style={labelStyle}>Mức ưu tiên</label><select id="task-priority" name="priority" value={form.priority} onChange={changeForm} style={inputStyle}>{Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
           {editingId && <div style={{ marginBottom: 14 }}><label htmlFor="task-status" style={labelStyle}>Trạng thái</label><select id="task-status" name="status" value={form.status} onChange={changeForm} style={inputStyle}>{Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap" }}>
@@ -188,10 +199,12 @@ function Tasks({ token, targetId }) {
       {!loading && !error && (
         <div className="table-wrapper" style={{ overflowX: "auto", maxWidth: "100%" }}>
           <table style={{ width: "100%", minWidth: 720, borderCollapse: "collapse" }}>
-            <thead><tr><th>Mã nhiệm vụ</th><th>Mục tiêu</th><th>Tên nhiệm vụ</th><th>Hạn hoàn thành</th><th>Ưu tiên</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>Mã nhiệm vụ</th><th>Mục tiêu</th><th>Tên nhiệm vụ</th><th>Thời gian ước lượng</th><th>Hạn hoàn thành</th><th>Ưu tiên</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>{filteredTasks.map(task => (
               <tr key={task.task_id}>
-                <td>{task.task_id}</td><td>{task.target_id}</td><td>{task.task_name || "—"}</td><td>{task.deadline || "—"}</td>
+                <td>{task.task_id}</td><td>{task.target_id}</td><td>{task.task_name || "—"}</td>
+                <td>{task.estimated_hours != null ? `${Number(task.estimated_hours).toLocaleString("vi-VN")} giờ` : "—"}</td>
+                <td>{task.deadline || "—"}</td>
                 <td>{priorities[task.priority] || task.priority || "—"}</td><td>{statuses[task.status] || task.status || "—"}</td>
                 <td><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <button type="button" onClick={() => openEdit(task)} style={{ ...buttonStyle, padding: "7px 9px", background: "#f5f3ff", color: "#6d28d9", border: "1px solid #c4b5fd" }}><Pencil size={14} />Sửa</button>

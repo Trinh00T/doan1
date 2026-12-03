@@ -1,17 +1,11 @@
-
-# RESOURCE_ROUTES.PY - QUAN LY NGUON LUC HOC TAP
-
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel, Field
-from pathlib import Path
-from threading import Lock
-from datetime import datetime, timezone
-from urllib.parse import urlparse
-import json
-import os
 import uuid
 
+from urllib.parse import urlparse
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel, Field
+
 from auth import get_current_user
+from storage import user_connection
 
 
 router = APIRouter(
@@ -19,13 +13,8 @@ router = APIRouter(
     tags=["Resources"]
 )
 
-BASE_DIR = Path(__file__).resolve().parent
-RESOURCES_FILE = BASE_DIR / "data" / "study_resources.json"
 
-file_lock = Lock()
-
-
-# 1. Du lieu them tai lieu
+# 1. DU LIEU THEM TAI NGUYEN
 class ResourceCreate(BaseModel):
     target_id: str = Field(min_length=1)
     resource_name: str = Field(min_length=2)
@@ -34,7 +23,7 @@ class ResourceCreate(BaseModel):
     description: str = ""
 
 
-# 2. Du lieu cap nhat tai lieu
+# 2. DU LIEU CAP NHAT TAI NGUYEN
 class ResourceUpdate(BaseModel):
     resource_name: str = Field(min_length=2)
     resource_type: str = Field(min_length=1)
@@ -42,186 +31,229 @@ class ResourceUpdate(BaseModel):
     description: str = ""
 
 
-# 3. Doc file JSON
-def read_resources():
-    if not RESOURCES_FILE.exists():
-        RESOURCES_FILE.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-        RESOURCES_FILE.write_text(
-            "[]",
-            encoding="utf-8"
-        )
-
-    with open(RESOURCES_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    if not isinstance(data, list):
-        raise HTTPException(
-            status_code=500,
-            detail="Du lieu nguon luc khong hop le"
-        )
-
-    return data
-
-
-# 4. Luu file JSON
-def save_resources(data):
-    temp_file = RESOURCES_FILE.with_name(
-        RESOURCES_FILE.name + ".tmp"
-    )
-
-    with open(temp_file, "w", encoding="utf-8") as f:
-        json.dump(
-            data,
-            f,
-            ensure_ascii=False,
-            indent=2
-        )
-
-    os.replace(temp_file, RESOURCES_FILE)
-
-
-# 5. Kiem tra duong dan tai lieu
+# 3. KIEM TRA DUONG DAN
 def validate_url(url):
+
     url = url.strip()
 
     if not url:
         return ""
 
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
 
-    if (
-        parsed.scheme not in ["http", "https"]
-        or not parsed.netloc
-    ):
+        if (
+            parsed.scheme not in ["http", "https"]
+            or not parsed.hostname
+        ):
+            raise ValueError()
+
+    except ValueError:
         raise HTTPException(
             status_code=400,
-            detail="Duong dan phai bat dau bang http:// hoac https://"
+            detail="Duong dan tai nguyen khong hop le"
         )
 
     return url
 
 
-# 6. Lay danh sach tai lieu
+# 4. KIEM TRA THONG TIN TAI NGUYEN
+def validate_resource(data):
+
+    if len(data.resource_name.strip()) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Ten tai nguyen khong hop le"
+        )
+
+    if not data.resource_type.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Loai tai nguyen khong hop le"
+        )
+
+    return validate_url(data.resource_url)
+
+
+# 5. KIEM TRA QUYEN SO HUU MUC TIEU
+def require_owned_target(conn, target_id, user_id):
+
+    target = conn.execute(
+        """
+        SELECT target_id
+        FROM public.targets
+        WHERE target_id = %s
+          AND user_id = %s
+        FOR KEY SHARE
+        """,
+        (target_id, user_id)
+    ).fetchone()
+
+    if target is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Khong tim thay muc tieu"
+        )
+
+    return target
+
+
+# 6. LAY DANH SACH TAI NGUYEN CA NHAN
 @router.get("")
 def get_resources(
-    target_id: str = None,
+    target_id: str | None = None,
     user=Depends(get_current_user)
 ):
-    resources = read_resources()
 
-    # Chi lay tai lieu cua tai khoan dang nhap
-    resources = [
-        item for item in resources
-        if item.get("user_id") == user["id"]
-    ]
+    with user_connection(user["id"]) as conn:
 
-    if target_id:
-        resources = [
-            item for item in resources
-            if item.get("target_id") == target_id
-        ]
+        if target_id:
+            resources = conn.execute(
+                """
+                SELECT *
+                FROM public.study_resources
+                WHERE user_id = %s
+                  AND target_id = %s
+                ORDER BY created_at DESC, resource_id
+                """,
+                (user["id"], target_id)
+            ).fetchall()
+
+        else:
+            resources = conn.execute(
+                """
+                SELECT *
+                FROM public.study_resources
+                WHERE user_id = %s
+                ORDER BY created_at DESC, resource_id
+                """,
+                (user["id"],)
+            ).fetchall()
 
     return resources
 
 
-# 7. Them tai lieu hoc tap
+# 7. THEM TAI NGUYEN
 @router.post("", status_code=201)
 def create_resource(
     data: ResourceCreate,
     user=Depends(get_current_user)
 ):
-    resource_url = validate_url(data.resource_url)
 
-    new_resource = {
-        "resource_id": "RES" + uuid.uuid4().hex[:10].upper(),
-        "user_id": user["id"],
-        "target_id": data.target_id.strip(),
-        "resource_name": data.resource_name.strip(),
-        "resource_type": data.resource_type.strip(),
-        "resource_url": resource_url,
-        "description": data.description.strip(),
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
+    resource_url = validate_resource(data)
 
-    with file_lock:
-        resources = read_resources()
-        resources.append(new_resource)
-        save_resources(resources)
+    resource_id = "RES" + uuid.uuid4().hex.upper()
+
+    with user_connection(user["id"]) as conn:
+
+        require_owned_target(
+            conn,
+            data.target_id,
+            user["id"]
+        )
+
+        resource = conn.execute(
+            """
+            INSERT INTO public.study_resources (
+                resource_id,
+                user_id,
+                target_id,
+                resource_name,
+                resource_type,
+                resource_url,
+                description
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING *
+            """,
+            (
+                resource_id,
+                user["id"],
+                data.target_id,
+                data.resource_name.strip(),
+                data.resource_type.strip(),
+                resource_url,
+                data.description.strip()
+            )
+        ).fetchone()
 
     return {
-        "message": "Them nguon luc thanh cong",
-        "resource": new_resource
+        "message": "Them tai nguyen thanh cong",
+        "resource": resource
     }
 
 
-# 8. Cap nhat tai lieu
+# 8. CAP NHAT TAI NGUYEN
 @router.put("/{resource_id}")
 def update_resource(
     resource_id: str,
     data: ResourceUpdate,
     user=Depends(get_current_user)
 ):
-    resource_url = validate_url(data.resource_url)
 
-    with file_lock:
-        resources = read_resources()
+    resource_url = validate_resource(data)
 
-        for item in resources:
-            if (
-                item.get("resource_id") == resource_id
-                and item.get("user_id") == user["id"]
-            ):
-                item["resource_name"] = data.resource_name.strip()
-                item["resource_type"] = data.resource_type.strip()
-                item["resource_url"] = resource_url
-                item["description"] = data.description.strip()
+    with user_connection(user["id"]) as conn:
 
-                save_resources(resources)
+        resource = conn.execute(
+            """
+            UPDATE public.study_resources
+            SET resource_name = %s,
+                resource_type = %s,
+                resource_url = %s,
+                description = %s
+            WHERE resource_id = %s
+              AND user_id = %s
+            RETURNING *
+            """,
+            (
+                data.resource_name.strip(),
+                data.resource_type.strip(),
+                resource_url,
+                data.description.strip(),
+                resource_id,
+                user["id"]
+            )
+        ).fetchone()
 
-                return {
-                    "message": "Cap nhat nguon luc thanh cong",
-                    "resource": item
-                }
+        if resource is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Khong tim thay tai nguyen"
+            )
 
-    raise HTTPException(
-        status_code=404,
-        detail="Khong tim thay nguon luc"
-    )
+    return {
+        "message": "Cap nhat tai nguyen thanh cong",
+        "resource": resource
+    }
 
 
-# 9. Xoa tai lieu
+# 9. XOA TAI NGUYEN
 @router.delete("/{resource_id}")
 def delete_resource(
     resource_id: str,
     user=Depends(get_current_user)
 ):
-    with file_lock:
-        resources = read_resources()
 
-        resource = next(
-            (
-                item for item in resources
-                if (
-                    item.get("resource_id") == resource_id
-                    and item.get("user_id") == user["id"]
-                )
-            ),
-            None
-        )
+    with user_connection(user["id"]) as conn:
+
+        resource = conn.execute(
+            """
+            DELETE FROM public.study_resources
+            WHERE resource_id = %s
+              AND user_id = %s
+            RETURNING resource_id
+            """,
+            (resource_id, user["id"])
+        ).fetchone()
 
         if resource is None:
             raise HTTPException(
                 status_code=404,
-                detail="Khong tim thay nguon luc"
+                detail="Khong tim thay tai nguyen"
             )
 
-        resources.remove(resource)
-        save_resources(resources)
-
     return {
-        "message": "Xoa nguon luc thanh cong",
+        "message": "Xoa tai nguyen thanh cong",
         "resource_id": resource_id
     }

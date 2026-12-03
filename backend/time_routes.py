@@ -1,30 +1,20 @@
-
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel, Field
-from datetime import date
-from pathlib import Path
-from threading import Lock
-import json
-import os
 import uuid
 
+from datetime import date
+from fastapi import APIRouter, HTTPException, Depends
+from pydantic import BaseModel, Field
+
 from auth import get_current_user
+from storage import user_connection
+
 
 router = APIRouter(
     prefix="/api/study-time",
     tags=["Study Time"]
 )
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
 
-TIME_FILE = DATA_DIR / "study_time.json"
-TARGETS_FILE = DATA_DIR / "targets.json"
-
-file_lock = Lock()
-
-
-# Du lieu ghi nhan thoi gian hoc
+# 1. DU LIEU THEM THOI GIAN HOC
 class StudyTimeCreate(BaseModel):
     target_id: str = Field(min_length=1)
     study_date: date
@@ -32,173 +22,355 @@ class StudyTimeCreate(BaseModel):
     description: str = ""
 
 
-# Du lieu cap nhat thoi gian hoc
+# 2. DU LIEU CAP NHAT THOI GIAN HOC
 class StudyTimeUpdate(BaseModel):
     study_date: date
     study_hours: float = Field(gt=0, le=24)
     description: str = ""
 
 
-# Doc du lieu JSON
-def read_json(file_path):
-    if not file_path.exists():
-        return []
+# 3. KIEM TRA QUYEN SO HUU MUC TIEU
+def require_owned_target(conn, target_id, user_id):
 
-    with open(file_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    target = conn.execute(
+        """
+        SELECT *
+        FROM public.targets
+        WHERE target_id = %s
+          AND user_id = %s
+        FOR UPDATE
+        """,
+        (target_id, user_id)
+    ).fetchone()
 
-    if not isinstance(data, list):
+    if target is None:
         raise HTTPException(
-            status_code=500,
-            detail="Du lieu JSON khong hop le"
+            status_code=404,
+            detail="Khong tim thay muc tieu"
         )
 
-    return data
+    return target
 
 
-# Luu du lieu JSON
-def save_json(file_path, data):
-    file_path.parent.mkdir(parents=True, exist_ok=True)
+# 4. KIEM TRA TONG THOI GIAN HOC
+def validate_hours(
+    conn, user_id, study_date,
+    study_hours, exclude_id=""
+):
 
-    temp_file = file_path.with_suffix(".tmp")
+    # Khoa tai khoan de tranh ghi dong thoi
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(%s::bigint)",
+        (user_id,)
+    )
 
-    with open(temp_file, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    result = conn.execute(
+        """
+        SELECT COALESCE(SUM(study_hours), 0) AS hours
+        FROM public.study_time
+        WHERE user_id = %s
+          AND study_date = %s
+          AND time_id != %s
+        """,
+        (user_id, study_date, exclude_id)
+    ).fetchone()
 
-    os.replace(temp_file, file_path)
+    if float(result["hours"]) + study_hours > 24:
+        raise HTTPException(
+            status_code=400,
+            detail="Tong thoi gian hoc trong ngay khong duoc vuot 24 gio"
+        )
+
+    if study_date > date.today():
+        raise HTTPException(
+            status_code=400,
+            detail="Ngay hoc thuc te khong duoc nam trong tuong lai"
+        )
 
 
-# Kiem tra muc tieu ton tai
-def check_target(target_id):
-    targets = read_json(TARGETS_FILE)
+# 5. DONG BO THOI GIAN VOI LICH SU TIEN DO
+def sync_history(conn, user_id, target_id, study_date):
 
-    return any(
-        str(item.get("target_id")) == target_id
-        for item in targets
+    conn.execute(
+        """
+        UPDATE public.progress_history
+        SET study_hours = (
+            SELECT COALESCE(SUM(study_hours), 0)
+            FROM public.study_time
+            WHERE user_id = %s
+              AND target_id = %s
+              AND study_date = %s
+        )
+        WHERE user_id = %s
+          AND target_id = %s
+          AND date = %s
+        """,
+        (
+            user_id,
+            target_id,
+            study_date,
+            user_id,
+            target_id,
+            study_date
+        )
     )
 
 
-# API 1: Lay danh sach thoi gian hoc
+# 6. LAY DANH SACH THOI GIAN HOC CA NHAN
 @router.get("")
 def get_study_time(
-    target_id: str = None,
+    target_id: str | None = None,
     user=Depends(get_current_user)
 ):
-    records = read_json(TIME_FILE)
 
-    records = [
-        item for item in records
-        if item.get("user_id") == user["id"]
-    ]
+    with user_connection(user["id"]) as conn:
 
-    if target_id:
-        records = [
-            item for item in records
-            if item.get("target_id") == target_id
-        ]
+        if target_id:
+            records = conn.execute(
+                """
+                SELECT *
+                FROM public.study_time
+                WHERE user_id = %s
+                  AND target_id = %s
+                ORDER BY study_date DESC, time_id
+                """,
+                (user["id"], target_id)
+            ).fetchall()
+
+        else:
+            records = conn.execute(
+                """
+                SELECT *
+                FROM public.study_time
+                WHERE user_id = %s
+                ORDER BY study_date DESC, time_id
+                """,
+                (user["id"],)
+            ).fetchall()
 
     return records
 
 
-# API 2: Them thoi gian hoc
+# 7. THEM THOI GIAN HOC
 @router.post("", status_code=201)
 def create_study_time(
     data: StudyTimeCreate,
     user=Depends(get_current_user)
 ):
-    target_id = data.target_id.strip()
 
-    if not check_target(target_id):
-        raise HTTPException(
-            status_code=404,
-            detail="Khong tim thay muc tieu hoc tap"
+    time_id = "TIME" + uuid.uuid4().hex.upper()
+
+    with user_connection(user["id"]) as conn:
+
+        require_owned_target(
+            conn,
+            data.target_id,
+            user["id"]
         )
 
-    with file_lock:
-        records = read_json(TIME_FILE)
+        validate_hours(
+            conn,
+            user["id"],
+            data.study_date,
+            data.study_hours
+        )
 
-        new_record = {
-            "time_id": "TIME" + uuid.uuid4().hex[:12].upper(),
-            "user_id": user["id"],
-            "target_id": target_id,
-            "study_date": data.study_date.isoformat(),
-            "study_hours": data.study_hours,
-            "description": data.description.strip(),
-            "created_at": date.today().isoformat()
-        }
+        record = conn.execute(
+            """
+            INSERT INTO public.study_time (
+                time_id,
+                user_id,
+                target_id,
+                study_date,
+                study_hours,
+                description,
+                created_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING *
+            """,
+            (
+                time_id,
+                user["id"],
+                data.target_id,
+                data.study_date,
+                data.study_hours,
+                data.description.strip(),
+                date.today()
+            )
+        ).fetchone()
 
-        records.append(new_record)
-        save_json(TIME_FILE, records)
+        sync_history(
+            conn,
+            user["id"],
+            data.target_id,
+            data.study_date
+        )
 
     return {
-        "message": "Ghi nhan thoi gian hoc thanh cong",
-        "record": new_record
+        "message": "Them thoi gian hoc thanh cong",
+        "record": record
     }
 
 
-# API 3: Cap nhat thoi gian hoc
+# 8. CAP NHAT THOI GIAN HOC
 @router.put("/{time_id}")
 def update_study_time(
     time_id: str,
     data: StudyTimeUpdate,
     user=Depends(get_current_user)
 ):
-    with file_lock:
-        records = read_json(TIME_FILE)
 
-        for item in records:
-            if (
-                item.get("time_id") == time_id
-                and item.get("user_id") == user["id"]
-            ):
-                item["study_date"] = data.study_date.isoformat()
-                item["study_hours"] = data.study_hours
-                item["description"] = data.description.strip()
-                item["updated_at"] = date.today().isoformat()
+    with user_connection(user["id"]) as conn:
 
-                save_json(TIME_FILE, records)
+        old_record = conn.execute(
+            """
+            SELECT *
+            FROM public.study_time
+            WHERE time_id = %s
+              AND user_id = %s
+            """,
+            (time_id, user["id"])
+        ).fetchone()
 
-                return {
-                    "message": "Cap nhat thoi gian hoc thanh cong",
-                    "record": item
-                }
+        if old_record is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Khong tim thay thoi gian hoc"
+            )
 
-    raise HTTPException(
-        status_code=404,
-        detail="Khong tim thay ban ghi thoi gian hoc"
-    )
+        require_owned_target(
+            conn,
+            old_record["target_id"],
+            user["id"]
+        )
+
+        validate_hours(
+            conn,
+            user["id"],
+            data.study_date,
+            data.study_hours,
+            time_id
+        )
+
+        old_record = conn.execute(
+            """
+            SELECT *
+            FROM public.study_time
+            WHERE time_id = %s
+              AND user_id = %s
+            FOR UPDATE
+            """,
+            (time_id, user["id"])
+        ).fetchone()
+
+        if old_record is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Khong tim thay thoi gian hoc"
+            )
+
+        record = conn.execute(
+            """
+            UPDATE public.study_time
+            SET study_date = %s,
+                study_hours = %s,
+                description = %s,
+                updated_at = %s
+            WHERE time_id = %s
+              AND user_id = %s
+            RETURNING *
+            """,
+            (
+                data.study_date,
+                data.study_hours,
+                data.description.strip(),
+                date.today(),
+                time_id,
+                user["id"]
+            )
+        ).fetchone()
+
+        # Dong bo ngay hoc cu
+        sync_history(
+            conn,
+            user["id"],
+            old_record["target_id"],
+            old_record["study_date"]
+        )
+
+        # Dong bo ngay hoc moi
+        sync_history(
+            conn,
+            user["id"],
+            record["target_id"],
+            record["study_date"]
+        )
+
+    return {
+        "message": "Cap nhat thoi gian hoc thanh cong",
+        "record": record
+    }
 
 
-# API 4: Xoa thoi gian hoc
+# 9. XOA THOI GIAN HOC
 @router.delete("/{time_id}")
 def delete_study_time(
     time_id: str,
     user=Depends(get_current_user)
 ):
-    with file_lock:
-        records = read_json(TIME_FILE)
 
-        found = any(
-            item.get("time_id") == time_id
-            and item.get("user_id") == user["id"]
-            for item in records
-        )
+    with user_connection(user["id"]) as conn:
 
-        if not found:
+        record = conn.execute(
+            """
+            SELECT *
+            FROM public.study_time
+            WHERE time_id = %s
+              AND user_id = %s
+            """,
+            (time_id, user["id"])
+        ).fetchone()
+
+        if record is None:
             raise HTTPException(
                 status_code=404,
-                detail="Khong tim thay ban ghi thoi gian hoc"
+                detail="Khong tim thay thoi gian hoc"
             )
 
-        updated_records = [
-            item for item in records
-            if not (
-                item.get("time_id") == time_id
-                and item.get("user_id") == user["id"]
-            )
-        ]
+        require_owned_target(
+            conn,
+            record["target_id"],
+            user["id"]
+        )
 
-        save_json(TIME_FILE, updated_records)
+        conn.execute(
+            "SELECT pg_advisory_xact_lock(%s::bigint)",
+            (user["id"],)
+        )
+
+        deleted = conn.execute(
+            """
+            DELETE FROM public.study_time
+            WHERE time_id = %s
+              AND user_id = %s
+            RETURNING *
+            """,
+            (time_id, user["id"])
+        ).fetchone()
+
+        if deleted is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Khong tim thay thoi gian hoc"
+            )
+
+        sync_history(
+            conn,
+            user["id"],
+            deleted["target_id"],
+            deleted["study_date"]
+        )
 
     return {
         "message": "Xoa thoi gian hoc thanh cong",
