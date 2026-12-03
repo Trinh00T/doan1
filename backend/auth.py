@@ -4,8 +4,10 @@ import bcrypt
 import jwt
 import psycopg
 
+from pathlib import Path
 from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, EmailStr, Field
@@ -13,8 +15,9 @@ from pydantic import BaseModel, EmailStr, Field
 from storage import get_connection
 
 
-# 1. CAU HINH JWT
-load_dotenv()
+# 1. CAU HINH MOI TRUONG
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 
@@ -51,6 +54,7 @@ def register(data: RegisterRequest):
 
     email = str(data.email).strip().lower()
     full_name = data.full_name.strip()
+    password = data.password.encode("utf-8")
 
     if len(full_name) < 2:
         raise HTTPException(
@@ -58,14 +62,14 @@ def register(data: RegisterRequest):
             detail="Ho ten phai co it nhat 2 ky tu"
         )
 
-    if len(data.password.encode("utf-8")) > 72:
+    if len(password) > 72:
         raise HTTPException(
             status_code=400,
             detail="Mat khau qua dai"
         )
 
     password_hash = bcrypt.hashpw(
-        data.password.encode("utf-8"),
+        password,
         bcrypt.gensalt()
     ).decode("utf-8")
 
@@ -73,10 +77,13 @@ def register(data: RegisterRequest):
         with get_connection() as conn:
             user = conn.execute(
                 """
-                INSERT INTO public.users
-                (full_name, email, password_hash)
+                INSERT INTO public.users (
+                    full_name,
+                    email,
+                    password_hash
+                )
                 VALUES (%s, %s, %s)
-                RETURNING id
+                RETURNING id, full_name, email
                 """,
                 (full_name, email, password_hash)
             ).fetchone()
@@ -89,7 +96,7 @@ def register(data: RegisterRequest):
 
     return {
         "message": "Dang ky thanh cong",
-        "user_id": user["id"]
+        "user": user
     }
 
 
@@ -98,25 +105,50 @@ def register(data: RegisterRequest):
 def login(data: LoginRequest):
 
     email = str(data.email).strip().lower()
+    password = data.password.encode("utf-8")
+
+    if len(password) > 72:
+        raise HTTPException(
+            status_code=401,
+            detail="Email hoac mat khau khong dung"
+        )
 
     with get_connection() as conn:
         user = conn.execute(
             """
-            SELECT id, full_name, email, password_hash
+            SELECT
+                id,
+                full_name,
+                email,
+                password_hash
             FROM public.users
-            WHERE email = %s
+            WHERE LOWER(TRIM(email)) = %s
+            LIMIT 1
             """,
             (email,)
         ).fetchone()
 
-    if (
-        not user
-        or len(data.password.encode("utf-8")) > 72
-        or not bcrypt.checkpw(
-            data.password.encode("utf-8"),
-            user["password_hash"].encode("utf-8")
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Email hoac mat khau khong dung"
         )
-    ):
+
+    try:
+        password_hash = user["password_hash"]
+
+        if isinstance(password_hash, str):
+            password_hash = password_hash.encode("utf-8")
+
+        password_valid = bcrypt.checkpw(
+            password,
+            password_hash
+        )
+
+    except (ValueError, TypeError, AttributeError):
+        password_valid = False
+
+    if not password_valid:
         raise HTTPException(
             status_code=401,
             detail="Email hoac mat khau khong dung"
@@ -145,7 +177,7 @@ def login(data: LoginRequest):
     }
 
 
-# 6. KIEM TRA TAI KHOAN DANG NHAP
+# 6. XAC MINH TAI KHOAN
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
@@ -163,7 +195,12 @@ def get_current_user(
 
         user_id = int(payload["sub"])
 
-    except (jwt.PyJWTError, ValueError, KeyError, TypeError):
+    except (
+        jwt.PyJWTError,
+        ValueError,
+        KeyError,
+        TypeError
+    ):
         raise HTTPException(
             status_code=401,
             detail="Token khong hop le hoac het han"
