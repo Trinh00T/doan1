@@ -206,6 +206,7 @@ def update_progress(conn, target, user_id):
     overdue = sum(
         1 for task in tasks
         if task["status"] != "Hoan thanh"
+        and task["deadline"] is not None
         and task["deadline"] < today
     )
 
@@ -213,23 +214,22 @@ def update_progress(conn, target, user_id):
         completed / total * 100, 2
     ) if total > 0 else 0
 
-    duration = (
-        target["deadline"] - target["start_date"]
-    ).days
+    start_date = target["start_date"]
+    target_deadline = target["deadline"]
 
-    elapsed = (
-        today - target["start_date"]
-    ).days
-
-    if duration <= 0:
-        planned = (
-            100 if today >= target["deadline"] else 0
-        )
+    if start_date is None or target_deadline is None:
+        planned = 0.0
     else:
-        planned = round(
-            max(0, min(100, elapsed / duration * 100)),
-            2
-        )
+        duration = (target_deadline - start_date).days
+        elapsed = (today - start_date).days
+
+        if duration <= 0:
+            planned = 100.0 if today >= target_deadline else 0.0
+        else:
+            planned = round(
+                max(0, min(100, elapsed / duration * 100)),
+                2
+            )
 
     gap = round(actual - planned, 2)
 
@@ -469,6 +469,7 @@ def create_task(
     return {
         "message": "Them cong viec thanh cong",
         "task": task,
+        "target_id": data.target_id,
         "target_progress_pct": progress
     }
 
@@ -555,6 +556,7 @@ def update_task(
     return {
         "message": "Cap nhat cong viec thanh cong",
         "task": task,
+        "target_id": old_task["target_id"],
         "target_progress_pct": progress
     }
 
@@ -616,6 +618,7 @@ def delete_task(
     return {
         "message": "Xoa cong viec thanh cong",
         "task_id": task_id,
+        "target_id": task["target_id"],
         "target_progress_pct": progress
     }
 

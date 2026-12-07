@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { getCachedTargets } from "./targetsCache";
 
 import {
   AlertTriangle,
@@ -99,7 +100,7 @@ function AlertsScheduling({ token }) {
   // 3. TAI DU LIEU MUC TIEU VA CANH BAO
   // =======================================================
 
-  const loadData = useCallback(async (signal) => {
+  const loadData = useCallback(async (signal, forceTargets = false) => {
     if (!token) {
       setError("Không tìm thấy access token. Vui lòng đăng nhập lại.");
       setTargets([]);
@@ -115,75 +116,27 @@ function AlertsScheduling({ token }) {
     try {
       const headers = getHeaders();
 
-      const [targetsRes, alertsRes] = await Promise.all([
-        fetch(`${API}/targets`, {
-          method: "GET",
-          headers,
-          cache: "no-store",
-          signal,
-        }),
-
+      // Danh sach muc tieu duoc dung chung cache voi trang Quan ly va Du bao.
+      const [targetsData, alertsRes] = await Promise.all([
+        getCachedTargets(token, { force: forceTargets }),
         fetch(`${API}/alerts`, {
           method: "GET",
           headers,
-          cache: "no-store",
           signal,
         }),
       ]);
 
-      const targetsData = await targetsRes.json().catch(() => ({}));
-
-      if (
-        targetsRes.status === 401 ||
-        targetsRes.status === 403
-      ) {
-        throw new Error(
-          "Phiên đăng nhập hết hạn hoặc không có quyền truy cập mục tiêu."
-        );
-      }
-
-      if (!targetsRes.ok) {
-        throw new Error(
-          typeof targetsData.detail === "string"
-            ? targetsData.detail
-            : `Không thể tải danh sách mục tiêu (HTTP ${targetsRes.status}).`
-        );
-      }
-
-      if (!Array.isArray(targetsData)) {
-        throw new Error("Danh sách mục tiêu không đúng định dạng.");
-      }
-
       if (signal?.aborted) return;
-
       setTargets(targetsData);
 
-      setSelectedTarget((current) => {
-        const ids = targetsData.map((item) =>
-          String(item.target_id)
-        );
-
-        return ids.includes(current)
-          ? current
-          : ids[0] || "";
-      });
-
-      // XU LY DU LIEU CANH BAO
       const alertsData = await alertsRes.json().catch(() => ({}));
 
-      if (
-        alertsRes.status === 401 ||
-        alertsRes.status === 403
-      ) {
+      if (alertsRes.status === 401 || alertsRes.status === 403) {
         setAlerts([]);
-        setAlertError(
-          "Không có quyền truy cập dữ liệu cảnh báo. Vui lòng kiểm tra JWT."
-        );
+        setAlertError("Không có quyền truy cập dữ liệu cảnh báo. Vui lòng kiểm tra JWT.");
       } else if (alertsRes.status === 404) {
         setAlerts([]);
-        setAlertError(
-          "Không tìm thấy API /api/alerts trong Backend."
-        );
+        setAlertError("Không tìm thấy API /api/alerts trong Backend.");
       } else if (!alertsRes.ok) {
         setAlerts([]);
         setAlertError(
@@ -198,18 +151,13 @@ function AlertsScheduling({ token }) {
         setAlerts(alertsData);
         setAlertError("");
       }
-
     } catch (err) {
       if (err.name === "AbortError") return;
-
       setError(err.message || "Không thể tải dữ liệu.");
       setTargets([]);
       setAlerts([]);
-
     } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-      }
+      if (!signal?.aborted) setLoading(false);
     }
   }, [token, getHeaders]);
 
@@ -515,7 +463,7 @@ function AlertsScheduling({ token }) {
 
         <button
           type="button"
-          onClick={() => loadData()}
+          onClick={() => loadData(undefined, true)}
           disabled={loading}
           style={{
             ...buttonStyle,

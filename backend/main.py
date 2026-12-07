@@ -9,7 +9,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from auth import router as auth_router, get_current_user
 from target_routes import router as target_router
 
-# THEM schedule_router DE SU DUNG API DE XUAT LICH HOC
 from task_routes import (
     router as task_router,
     schedule_router
@@ -28,7 +27,7 @@ from prediction import predict_target
 # =========================================================
 
 app = FastAPI(
-    title="Student Progress Management API",
+    title="StudentProgress API",
     description=(
         "He thong ho tro quan ly, phan tich "
         "va du bao tien do hoc tap"
@@ -64,10 +63,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(target_router)
 app.include_router(task_router)
-
-# API DE XUAT LICH HOC
 app.include_router(schedule_router)
-
 app.include_router(time_router)
 app.include_router(resource_router)
 app.include_router(availability_router)
@@ -80,7 +76,7 @@ app.include_router(availability_router)
 @app.get("/")
 def home():
     return {
-        "message": "Student Progress API",
+        "message": "StudentProgress API",
         "status": "running",
         "model": "Linear Regression"
     }
@@ -160,11 +156,13 @@ def get_dashboard(user=Depends(get_current_user)):
 
 
 # =========================================================
-# 6. LICH SU TIEN DO - HO TRO PHAN TRANG
+# 6. LICH SU TIEN DO - LOC THEO MUC TIEU
+#    VA HO TRO PHAN TRANG
 # =========================================================
 
 @app.get("/api/progress-history")
 def get_progress_history(
+    target_id: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
     user=Depends(get_current_user)
@@ -174,16 +172,34 @@ def get_progress_history(
 
     with user_connection(user_id) as conn:
 
-        records = conn.execute(
-            """
-            SELECT *
-            FROM public.progress_history
-            WHERE user_id = %s
-            ORDER BY date DESC, target_id
-            LIMIT %s OFFSET %s
-            """,
-            (user_id, limit, offset)
-        ).fetchall()
+        # Neu co target_id thi chi lay lich su cua muc tieu do
+        if target_id:
+
+            records = conn.execute(
+                """
+                SELECT *
+                FROM public.progress_history
+                WHERE user_id = %s
+                  AND target_id = %s
+                ORDER BY date DESC
+                LIMIT %s OFFSET %s
+                """,
+                (user_id, target_id, limit, offset)
+            ).fetchall()
+
+        # Neu khong co target_id thi lay theo phan trang
+        else:
+
+            records = conn.execute(
+                """
+                SELECT *
+                FROM public.progress_history
+                WHERE user_id = %s
+                ORDER BY date DESC, target_id
+                LIMIT %s OFFSET %s
+                """,
+                (user_id, limit, offset)
+            ).fetchall()
 
     return records
 
@@ -240,11 +256,8 @@ def get_alerts(user=Depends(get_current_user)):
             record["actual_progress_pct"] or 0
         )
 
-        # Tinh muc cham tien do
-        # Dung planned - actual de tranh sai dau
         gap = planned - actual
 
-        # Phan loai nguy co
         if gap >= 20:
 
             risk_level = "Cao"
@@ -373,18 +386,17 @@ def get_prediction(
     target_id: str,
     user=Depends(get_current_user)
 ):
-
-    result = predict_target(
-        target_id,
-        user["id"]
-    )
+    try:
+        result = predict_target(target_id, user["id"])
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
 
     if result is None:
         raise HTTPException(
             status_code=404,
             detail=(
                 "Chua du du lieu cua muc tieu nay de du bao. "
-                "Can bo sung lich su tien do hop le."
+                "Can it nhat 8 ngay lich su lien tiep."
             )
         )
 
@@ -397,17 +409,15 @@ def get_prediction(
 
 @app.get("/api/study-time-summary")
 def get_study_time_summary(user=Depends(get_current_user)):
-
     user_id = user["id"]
 
     with user_connection(user_id) as conn:
-
         summary = conn.execute(
             """
             SELECT
                 COALESCE((
-                    SELECT SUM(allocated_hours)
-                    FROM public.study_schedule
+                    SELECT SUM(estimated_hours)
+                    FROM public.tasks
                     WHERE user_id = %s
                 ), 0) AS total_planned_hours,
 
@@ -419,7 +429,7 @@ def get_study_time_summary(user=Depends(get_current_user)):
 
                 (
                     SELECT COUNT(*)
-                    FROM public.study_schedule
+                    FROM public.tasks
                     WHERE user_id = %s
                 ) AS planned_records,
 
@@ -431,7 +441,7 @@ def get_study_time_summary(user=Depends(get_current_user)):
 
                 (
                     SELECT COUNT(DISTINCT target_id)
-                    FROM public.study_schedule
+                    FROM public.tasks
                     WHERE user_id = %s
                 ) AS targets_with_plan,
 
@@ -455,28 +465,12 @@ def get_study_time_summary(user=Depends(get_current_user)):
     return {
         "total_planned_hours": planned,
         "total_actual_hours": actual,
-
-        "planned_records": int(
-            summary["planned_records"] or 0
-        ),
-
-        "actual_records": int(
-            summary["actual_records"] or 0
-        ),
-
-        "targets_with_plan": int(
-            summary["targets_with_plan"] or 0
-        ),
-
-        "targets_with_actual_time": int(
-            summary["targets_with_actual_time"] or 0
-        ),
-
-        "remaining_hours": round(
-            max(planned - actual, 0), 2
-        ),
-
+        "planned_records": int(summary["planned_records"] or 0),
+        "actual_records": int(summary["actual_records"] or 0),
+        "targets_with_plan": int(summary["targets_with_plan"] or 0),
+        "targets_with_actual_time": int(summary["targets_with_actual_time"] or 0),
+        "remaining_hours": round(max(planned - actual, 0), 2),
         "remaining_hours_status": (
-            "Thong ke tu du lieu tai khoan hien tai"
+            "Thong ke tu du lieu nhiem vu va gio hoc da ghi nhan"
         )
     }

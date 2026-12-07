@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   LayoutDashboard,
@@ -9,7 +9,7 @@ import {
   TriangleAlert,
   FileBarChart,
   GraduationCap,
-  Users,
+
   CheckCircle2,
   Clock3,
   LogOut,
@@ -101,12 +101,10 @@ function Dashboard({ user, token, onLogout }) {
   // 5. TAI DU LIEU DASHBOARD
   // ===================================================
 
-  async function loadDashboard(signal) {
+  const loadDashboard = useCallback(async (signal) => {
     if (!token) {
       setStudents([]);
-      setError(
-        "Không tìm thấy access token. Vui lòng đăng nhập lại."
-      );
+      setError("Không tìm thấy access token. Vui lòng đăng nhập lại.");
       setLoading(false);
       return;
     }
@@ -115,18 +113,14 @@ function Dashboard({ user, token, onLogout }) {
     setError("");
 
     try {
-      const response = await fetch(
-        `${API}/api/dashboard`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          cache: "no-store",
-          signal,
-        }
-      );
+      const response = await fetch(`${API}/api/dashboard`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        signal,
+      });
 
       const data = await response.json().catch(() => null);
 
@@ -145,38 +139,32 @@ function Dashboard({ user, token, onLogout }) {
       }
 
       if (!Array.isArray(data)) {
-        throw new Error(
-          "Dữ liệu Dashboard không đúng định dạng."
-        );
+        throw new Error("Dữ liệu Dashboard không đúng định dạng.");
       }
 
       if (!signal?.aborted) {
         setStudents(data);
       }
-
     } catch (err) {
       if (err.name === "AbortError") return;
 
-      setStudents([]);
-      setError(
-        err.message || "Không thể tải dữ liệu Dashboard."
-      );
-
+      if (!signal?.aborted) {
+        setStudents([]);
+        setError(err.message || "Không thể tải dữ liệu Dashboard.");
+      }
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
       }
     }
-  }
+  }, [token]);
 
 
   // ===================================================
-  // 6. TU DONG TAI DASHBOARD
+  // 6. TU DONG TAI DASHBOARD KHI MO COMPONENT
   // ===================================================
 
   useEffect(() => {
-    if (selectedMenu !== 0) return;
-
     const controller = new AbortController();
 
     loadDashboard(controller.signal);
@@ -184,15 +172,12 @@ function Dashboard({ user, token, onLogout }) {
     return () => {
       controller.abort();
     };
-
-  }, [selectedMenu, token]);
+  }, [loadDashboard]);
 
 
   // ===================================================
   // 7. TINH TOAN THONG KE
   // ===================================================
-
-  const totalStudents = students.length;
 
   const totalTargets = students.reduce(
     (sum, item) =>
@@ -244,11 +229,6 @@ function Dashboard({ user, token, onLogout }) {
   // ===================================================
 
   const cards = [
-    {
-      label: "Tài khoản được thống kê",
-      value: totalStudents,
-      icon: Users,
-    },
     {
       label: "Tổng mục tiêu",
       value: totalTargets,
@@ -465,10 +445,7 @@ function Dashboard({ user, token, onLogout }) {
                 >
                   <button
                     type="button"
-                    onClick={() => {
-                      const controller = new AbortController();
-                      loadDashboard(controller.signal);
-                    }}
+                    onClick={() => loadDashboard()}
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -490,7 +467,7 @@ function Dashboard({ user, token, onLogout }) {
 
                 {/* CAC THE THONG KE */}
 
-                <div className="stats-grid">
+                <div className="stats-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
 
                   {cards.map((card) => {
                     const Icon = card.icon;

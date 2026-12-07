@@ -1,15 +1,14 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { getCachedTargets } from "./targetsCache";
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Cell,
+  Legend,
 } from "recharts";
 
 const API =
@@ -24,33 +23,37 @@ const formatNumber = (value) =>
 
 function formatDate(value) {
   if (!value) return "";
-
   const parts = value.split("-");
-
   return parts.length === 3
     ? `${parts[2]}/${parts[1]}/${parts[0]}`
     : value;
 }
 
-export default function Prediction({ token }) {
+function addDays(dateString, days) {
+  const date = new Date(`${dateString}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function Prediction({ token }) {
   const [targetIds, setTargetIds] = useState([]);
   const [targetId, setTargetId] = useState("");
   const [prediction, setPrediction] = useState(null);
-
   const [loading, setLoading] = useState(false);
   const [loadingTargets, setLoadingTargets] = useState(true);
   const [error, setError] = useState("");
-
   const requestId = useRef(0);
 
-  // HEADER XAC THUC JWT
   const authHeaders = {
     Authorization: `Bearer ${token}`,
     "Content-Type": "application/json",
   };
 
-  // 1. TAI DANH SACH MUC TIEU
-  const loadTargets = useCallback(async () => {
+  const loadTargets = useCallback(async (force = false) => {
     if (!token) {
       setError("Không tìm thấy access token. Vui lòng đăng nhập lại.");
       setTargetIds([]);
@@ -61,51 +64,21 @@ export default function Prediction({ token }) {
 
     setLoadingTargets(true);
     setError("");
-
     try {
-      const response = await fetch(`${API}/targets`, {
-        method: "GET",
-        headers: authHeaders,
-        cache: "no-store",
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (response.status === 401 || response.status === 403) {
-        throw new Error("Phiên đăng nhập hết hạn hoặc không có quyền truy cập.");
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : "Không thể tải danh sách mục tiêu"
-        );
-      }
-
-      if (!Array.isArray(data)) {
-        throw new Error("Danh sách mục tiêu không đúng định dạng.");
-      }
-
+      const data = await getCachedTargets(token, { force });
       const ids = [
-        ...new Set(
-          data.map((item) => item.target_id).filter(Boolean)
-        ),
+        ...new Set(data.map((item) => item.target_id).filter(Boolean)),
       ].sort();
-
       setTargetIds(ids);
-
       setTargetId((previous) =>
         ids.includes(previous) ? previous : ids[0] || ""
       );
-
       if (!ids.length) {
         requestId.current += 1;
         setPrediction(null);
-        setLoading(false);
       }
     } catch (err) {
-      setError(err.message || "Không thể tải mục tiêu");
+      setError(err.message || "Không thể tải mục tiêu.");
       setTargetIds([]);
       setTargetId("");
     } finally {
@@ -115,324 +88,289 @@ export default function Prediction({ token }) {
 
   useEffect(() => {
     loadTargets();
-
     return () => {
       requestId.current += 1;
     };
   }, [loadTargets]);
 
-  // 2. DU BAO TIEN DO
-  const handlePredict = useCallback(
-    async (id = targetId) => {
-      if (!id || !token) return;
+  const handlePredict = useCallback(async () => {
+    if (!targetId || !token) return;
 
-      const currentRequest = ++requestId.current;
+    const currentRequest = ++requestId.current;
+    setLoading(true);
+    setError("");
+    setPrediction(null);
 
-      setLoading(true);
-      setError("");
-      setPrediction(null);
-
-      try {
-        const response = await fetch(
-          `${API}/predict/${encodeURIComponent(id)}`,
-          {
-            method: "GET",
-            headers: authHeaders,
-            cache: "no-store",
-          }
-        );
-
-        const result = await response.json().catch(() => ({}));
-
-        if (response.status === 401 || response.status === 403) {
-          throw new Error(
-            "Phiên đăng nhập hết hạn hoặc không có quyền truy cập."
-          );
+    try {
+      const response = await fetch(
+        `${API}/predict/${encodeURIComponent(targetId)}`,
+        {
+          method: "GET",
+          headers: authHeaders,
+          cache: "no-store",
         }
+      );
+      const result = await response.json().catch(() => ({}));
 
-        if (response.status === 404) {
-          throw new Error(
-            "Mục tiêu chưa có đủ lịch sử hợp lệ để dự báo hoặc không tồn tại."
-          );
-        }
-
-        if (!response.ok) {
-          throw new Error(
-            typeof result.detail === "string"
-              ? result.detail
-              : "Không thể dự báo mục tiêu này."
-          );
-        }
-
-        if (currentRequest === requestId.current) {
-          setPrediction(result);
-        }
-      } catch (err) {
-        if (currentRequest === requestId.current) {
-          setError(err.message || "Dự báo thất bại");
-        }
-      } finally {
-        if (currentRequest === requestId.current) {
-          setLoading(false);
-        }
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Phiên đăng nhập hết hạn hoặc không có quyền truy cập.");
       }
-    },
-    [targetId, token]
-  );
-
-  // TU DONG DU BAO KHI CHON MUC TIEU
-  useEffect(() => {
-    if (targetId && token) {
-      handlePredict(targetId);
-    } else {
-      requestId.current += 1;
-      setPrediction(null);
+      if (!response.ok) {
+        throw new Error(
+          typeof result.detail === "string"
+            ? result.detail
+            : "Không thể dự báo mục tiêu này."
+        );
+      }
+      if (currentRequest === requestId.current) {
+        setPrediction(result);
+      }
+    } catch (err) {
+      if (currentRequest === requestId.current) {
+        setError(err.message || "Dự báo thất bại.");
+      }
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false);
     }
-  }, [targetId, token, handlePredict]);
+  }, [targetId, token]);
 
-  // 3. DU LIEU BIEU DO
-  const chartData = prediction
-    ? [
-        {
-          name: "Hiện tại",
-          progress: prediction.actual_progress_pct,
-          color: "#2563eb",
-        },
-        {
-          name: "Dự báo",
-          progress: prediction.predicted_progress,
-          color: "#7c3aed",
-        },
-      ]
-    : [];
+  // Hien thi tien do thuc te va du bao tren cung truc thoi gian.
+  const chartData = (prediction?.daily_predictions || []).map((item) => ({
+    ...item,
+    dateLabel: formatDate(item.date),
+    actual: item.actual_progress_pct,
+    forecast: item.predicted_progress,
+  }));
 
-  // 4. GIAO DIEN
+  const cardStyle = {
+    background: "#fff",
+    padding: 22,
+    border: "1px solid #e2e8f0",
+    borderRadius: 12,
+    marginBottom: 20,
+  };
+
+  const controlStyle = {
+    padding: 10,
+    border: "1px solid #cbd5e1",
+    borderRadius: 8,
+    minWidth: 170,
+    background: "#fff",
+  };
+
   return (
     <div style={{ padding: 24, width: "100%" }}>
       <h2>Dự báo tiến độ học tập bằng Machine Learning</h2>
-
       <p style={{ color: "#64748b", marginBottom: 24 }}>
-        Sử dụng Linear Regression để dự báo tiến độ ngày tiếp theo
-        từ lịch sử học tập.
+        Dự báo tiến độ từng ngày trong toàn bộ thời gian thực hiện mục tiêu,
+        từ ngày bắt đầu đến hạn hoàn thành, bằng mô hình Linear Regression.
       </p>
 
-      {/* CHON MUC TIEU */}
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          alignItems: "center",
-          flexWrap: "wrap",
-          marginBottom: 24,
-        }}
-      >
-        <label htmlFor="prediction-target">
-          <strong>Chọn mục tiêu:</strong>
-        </label>
+      <div style={{ ...cardStyle, display: "flex", gap: 14, flexWrap: "wrap", alignItems: "end" }}>
+        <div>
+          <label htmlFor="prediction-target"><strong>Chọn mục tiêu</strong></label>
+          <br />
+          <select
+            id="prediction-target"
+            value={targetId}
+            onChange={(e) => setTargetId(e.target.value)}
+            disabled={loadingTargets || targetIds.length === 0}
+            style={controlStyle}
+          >
+            {targetIds.length === 0 && <option value="">Chưa có mục tiêu</option>}
+            {targetIds.map((id) => <option key={id} value={id}>{id}</option>)}
+          </select>
+        </div>
 
-        <select
-          id="prediction-target"
-          value={targetId}
-          onChange={(e) => setTargetId(e.target.value)}
-          disabled={loadingTargets || targetIds.length === 0}
-          style={{
-            padding: 10,
-            border: "1px solid #cbd5e1",
-            borderRadius: 8,
-            minWidth: 180,
-          }}
-        >
-          {targetIds.length === 0 && (
-            <option value="">Chưa có mục tiêu</option>
-          )}
-
-          {targetIds.map((id) => (
-            <option key={id} value={id}>
-              {id}
-            </option>
-          ))}
-        </select>
+        <div style={{ minWidth: 230, color: "#64748b", fontSize: 14 }}>
+          <strong style={{ color: "#334155" }}>Khoảng dự báo</strong>
+          <div> Tự động theo ngày bắt đầu và hạn hoàn thành của mục tiêu</div>
+        </div>
 
         <button
           type="button"
-          onClick={() => handlePredict()}
+          onClick={handlePredict}
           disabled={loading || loadingTargets || !targetId}
           style={{
             background: "#7c3aed",
-            color: "white",
-            padding: "10px 18px",
+            color: "#fff",
+            padding: "11px 18px",
             border: "none",
             borderRadius: 8,
             cursor: "pointer",
           }}
         >
-          {loading ? "Đang dự báo..." : "Dự báo tiến độ"}
+          {loading ? "Đang dự báo..." : "Dự báo theo thời hạn mục tiêu"}
         </button>
 
         <button
           type="button"
-          onClick={loadTargets}
+          onClick={() => loadTargets(true)}
           disabled={loadingTargets}
           style={{
             background: "#e2e8f0",
             color: "#334155",
-            padding: "10px 18px",
+            padding: "11px 18px",
             border: "none",
             borderRadius: 8,
             cursor: "pointer",
           }}
         >
-          {loadingTargets
-            ? "Đang tải mục tiêu..."
-            : "Làm mới danh sách"}
+          Làm mới mục tiêu
         </button>
       </div>
 
-      {/* THONG BAO LOI */}
-      {error && (
-        <p style={{ color: "#dc2626" }}>
-          {error}
-        </p>
-      )}
-
+      {error && <p style={{ color: "#dc2626" }}>{error}</p>}
+      {loadingTargets && <p>Đang tải danh sách mục tiêu...</p>}
       {!loadingTargets && !error && targetIds.length === 0 && (
         <p>Chưa có mục tiêu để dự báo.</p>
       )}
 
-      {/* KET QUA DU BAO */}
       {prediction && (
         <>
-          {/* CAC THE THONG KE */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 16,
-              marginBottom: 24,
-            }}
-          >
-            {[
-              [
-                "Tiến độ tại ngày dữ liệu",
-                `${formatNumber(prediction.actual_progress_pct)}%`,
-              ],
-              [
-                "Tiến độ dự báo",
-                `${formatNumber(prediction.predicted_progress)}%`,
-              ],
-              [
-                "Mức tăng dự kiến",
-                `${prediction.predicted_change >= 0 ? "+" : ""}${formatNumber(
-                  prediction.predicted_change
-                )} điểm %`,
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                style={{
-                  background: "#fff",
-                  padding: 20,
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 12,
-                }}
-              >
-                <p style={{ color: "#64748b" }}>{label}</p>
-
-                <h2 style={{ color: "#4c1d95" }}>
-                  {value}
-                </h2>
+          <div style={{ ...cardStyle, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+            <div>
+              <div style={{ color: "#64748b" }}>Mục tiêu</div>
+              <h3>{prediction.target_id}</h3>
+            </div>
+            <div>
+              <div style={{ color: "#64748b" }}>Thời gian mục tiêu</div>
+              <h3>{formatDate(prediction.start_date)} - {formatDate(prediction.end_date)}</h3>
+            </div>
+            <div>
+              <div style={{ color: "#64748b" }}>Tiến độ tại ngày dữ liệu</div>
+              <h3>{formatNumber(prediction.actual_progress_pct)}%</h3>
+            </div>
+            <div>
+              <div style={{ color: "#64748b" }}>Trạng thái mục tiêu</div>
+              <h3 style={{ color: prediction.is_terminal ? (prediction.is_completed ? "#16a34a" : "#dc2626") : "#7c3aed" }}>
+                {prediction.target_status || "Đang thực hiện"}
+              </h3>
+            </div>
+            <div>
+              <div style={{ color: "#64748b" }}>
+                {prediction.is_terminal ? "Tiến độ hiện tại" : "Dự báo ngày kế tiếp"}
               </div>
-            ))}
+              <h3 style={{ color: prediction.is_terminal ? (prediction.is_completed ? "#16a34a" : "#dc2626") : "#7c3aed" }}>
+                {prediction.is_completed
+                  ? "100%"
+                  : prediction.is_overdue
+                    ? `${formatNumber(prediction.actual_progress_pct)}%`
+                    : prediction.predicted_progress == null
+                      ? "—"
+                      : `${formatNumber(prediction.predicted_progress)}%`}
+              </h3>
+            </div>
           </div>
 
-          {/* BIEU DO SO SANH */}
-          <div
-            style={{
-              background: "#fff",
-              padding: 24,
-              border: "1px solid #e2e8f0",
-              borderRadius: 12,
-              marginBottom: 24,
-            }}
-          >
-            <h3>Biểu đồ so sánh tiến độ</h3>
+          {prediction.is_terminal && (
+            <div style={{
+              ...cardStyle,
+              border: "1px solid #86efac",
+              background: "#f0fdf4",
+              color: "#166534",
+            }}>
+              <strong>
+                {prediction.is_completed ? "🎉 Mục tiêu đã hoàn thành" : "⚠️ Mục tiêu đã quá hạn"}
+              </strong>
+              <p style={{ marginBottom: 0 }}>
+                {prediction.is_completed
+                  ? "Mục tiêu đạt 100%. Hệ thống chỉ hiển thị lịch sử tiến độ thực tế."
+                  : `Mục tiêu đã quá hạn, tiến độ hiện tại là ${formatNumber(prediction.actual_progress_pct)}%. Hệ thống không chạy dự báo ML cho mục tiêu này.`}
+              </p>
+            </div>
+          )}
 
-            <div style={{ width: "100%", height: 320 }}>
+          {!prediction.is_terminal && (
+            <>
+          <div style={cardStyle}>
+            <h3>Biểu đồ tiến độ theo thời gian</h3>
+            <p style={{ color: "#64748b", fontSize: 13 }}>
+              Đường xanh: tiến độ thực tế. Đường tím: tiến độ dự báo.
+              {prediction.is_terminal
+                ? " Mục tiêu đã kết thúc trạng thái thực hiện nên không phát sinh dự báo tương lai."
+                : " Ngày không có dữ liệu sẽ để trống."}
+            </p>
+            <div style={{ width: "100%", height: 380 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
+                <LineChart data={chartData} margin={{ top: 10, right: 20, left: 5, bottom: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-
-                  <XAxis dataKey="name" />
-
+                  <XAxis dataKey="dateLabel" />
                   <YAxis domain={[0, 100]} unit="%" />
-
                   <Tooltip
-                    formatter={(value) => [
-                      `${formatNumber(value)}%`,
-                      "Tiến độ",
+                    labelFormatter={(label) => `Ngày: ${label}`}
+                    formatter={(value, name) => [
+                      value == null ? "Không có dữ liệu" : `${formatNumber(value)}%`,
+                      name,
                     ]}
                   />
-
-                  <Bar dataKey="progress" name="Tiến độ">
-                    {chartData.map((entry) => (
-                      <Cell
-                        key={entry.name}
-                        fill={entry.color}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
+                  <Legend />
+                  <Line
+                    type="monotone"
+                    dataKey="actual"
+                    name="Tiến độ thực tế"
+                    stroke="#2563eb"
+                    strokeWidth={2.5}
+                    connectNulls={false}
+                    dot={{ r: 3 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="forecast"
+                    name="Tiến độ dự báo"
+                    stroke="#7c3aed"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                    connectNulls={false}
+                    dot={{ r: 3 }}
+                  />
+                </LineChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          {/* THONG TIN DU BAO */}
-          <div
-            style={{
-              background: "#fff",
-              padding: 24,
-              border: "1px solid #e2e8f0",
-              borderRadius: 12,
-            }}
-          >
-            <h3>Thông tin dự báo</h3>
-
-            <p>
-              <strong>Mục tiêu:</strong> {prediction.target_id}
-            </p>
-
-            <p>
-              <strong>Sinh viên:</strong> {prediction.student_id}
-            </p>
-
-            <p>
-              <strong>Ngày dữ liệu:</strong>{" "}
-              {formatDate(prediction.date)}
-            </p>
-
-            <p>
-              <strong>Ngày dự báo:</strong>{" "}
-              {formatDate(prediction.forecast_date)}
-            </p>
-
-            <p>
-              <strong>Mô hình:</strong> {prediction.model_name}
-            </p>
-
-            <p style={{ color: "#475569", marginTop: 16 }}>
-              Dựa trên dữ liệu tiến độ đến ngày{" "}
-              {formatDate(prediction.date)}, mô hình dự báo tiến độ
-              ngày {formatDate(prediction.forecast_date)} đạt{" "}
-              {formatNumber(prediction.predicted_progress)}%.
-            </p>
-
-            <p style={{ color: "#64748b", fontSize: 13 }}>
-              Kết quả phản ánh bản ghi lịch sử mới nhất, không nhất
-              thiết là tiến độ hiện tại trong danh sách mục tiêu.
-            </p>
+          <div style={cardStyle}>
+            <h3>Bảng dự báo chi tiết từng ngày</h3>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
+                <thead>
+                  <tr>
+                    {["Ngày", "Loại dữ liệu", "Tiến độ thực tế", "Tiến độ dự báo"].map((title) => (
+                      <th key={title} style={{ textAlign: "left", padding: 12, borderBottom: "1px solid #e2e8f0" }}>{title}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {chartData.map((item) => (
+                    <tr key={item.date}>
+                      <td style={{ padding: 12, borderBottom: "1px solid #f1f5f9" }}>{formatDate(item.date)}</td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #f1f5f9" }}>
+                        {item.type === "actual" ? "Thực tế" : item.type === "forecast" ? "Dự báo" : "Chưa có dữ liệu"}
+                      </td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #f1f5f9" }}>
+                        {item.actual == null ? "—" : `${formatNumber(item.actual)}%`}
+                      </td>
+                      <td style={{ padding: 12, borderBottom: "1px solid #f1f5f9" }}>
+                        {item.forecast == null ? "—" : `${formatNumber(item.forecast)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
+            </>
+          )}
+
+          <p style={{ color: "#64748b", fontSize: 13 }}>
+            {prediction.is_terminal
+              ? `${prediction.target_status}. Biểu đồ chỉ thể hiện các bản ghi tiến độ thực tế có trong hệ thống.`
+              : `Mô hình: ${prediction.model_name}. Mô hình dự đoán trực tiếp phần trăm tiến độ ngày tiếp theo; dự báo các ngày sau được tính nối tiếp từ kết quả dự báo trước đó.`}
+          </p>
         </>
       )}
     </div>
   );
 }
+
+export default Prediction;

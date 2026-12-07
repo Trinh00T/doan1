@@ -19,7 +19,9 @@ const API =
     ? "http://127.0.0.1:8000"
     : "https://studyprogress.onrender.com") + "/api";
 
-const PAGE_SIZE = 1000;
+// Mỗi mục tiêu chỉ cần khoảng 60 ngày dữ liệu.
+// Lấy 100 để có khoảng dự phòng.
+const HISTORY_LIMIT = 100;
 
 const formatNumber = (value) =>
   Number(value || 0).toLocaleString("vi-VN", {
@@ -36,162 +38,194 @@ function formatDate(value) {
     : value;
 }
 
+async function readResponse(response, fallbackMessage) {
+  const data = await response.json().catch(() => ({}));
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error(
+      "Phiên đăng nhập hết hạn hoặc không có quyền truy cập. Vui lòng đăng nhập lại."
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : `${fallbackMessage} (HTTP ${response.status}).`
+    );
+  }
+
+  return data;
+}
+
 export default function ProgressAnalysis({ token }) {
   const [history, setHistory] = useState([]);
   const [targets, setTargets] = useState([]);
   const [targetId, setTargetId] = useState("");
 
-  const [loading, setLoading] = useState(true);
+  const [targetsLoading, setTargetsLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // 1. TAI DU LIEU LICH SU VA MUC TIEU
-  const loadHistory = useCallback(
+  // Lưu lịch sử đã tải theo từng mục tiêu.
+  const [historyCache, setHistoryCache] = useState({});
+
+  const headers = useMemo(
+    () => ({
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    }),
+    [token]
+  );
+
+  // Tải danh sách mục tiêu.
+  const loadTargets = useCallback(
     async (signal) => {
       if (!token) {
-        setHistory([]);
         setTargets([]);
+        setTargetId("");
+        setTargetsLoading(false);
         setError("Không tìm thấy access token. Vui lòng đăng nhập lại.");
-        setLoading(false);
         return;
       }
 
-      setLoading(true);
+      setTargetsLoading(true);
       setError("");
 
       try {
-        // HEADER XAC THUC JWT
-        const headers = {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        };
-
-        // TAI DANH SACH MUC TIEU
-        const targetsResponse = await fetch(`${API}/targets`, {
-          method: "GET",
+        const response = await fetch(`${API}/targets`, {
           headers,
-          cache: "no-store",
           signal,
         });
 
-        const targetsData = await targetsResponse
-          .json()
-          .catch(() => ({}));
+        const data = await readResponse(
+          response,
+          "Không thể tải danh sách mục tiêu"
+        );
 
-        if (
-          targetsResponse.status === 401 ||
-          targetsResponse.status === 403
-        ) {
-          throw new Error(
-            "Phiên đăng nhập hết hạn hoặc không có quyền truy cập."
-          );
-        }
-
-        if (!targetsResponse.ok) {
-          throw new Error(
-            typeof targetsData.detail === "string"
-              ? targetsData.detail
-              : "Không thể tải danh sách mục tiêu."
-          );
-        }
-
-        if (!Array.isArray(targetsData)) {
+        if (!Array.isArray(data)) {
           throw new Error("Danh sách mục tiêu không đúng định dạng.");
-        }
-
-        // 2. TAI TOAN BO LICH SU THEO PHAN TRANG
-        let allHistory = [];
-        let offset = 0;
-
-        while (true) {
-          const historyResponse = await fetch(
-            `${API}/progress-history?limit=${PAGE_SIZE}&offset=${offset}`,
-            {
-              method: "GET",
-              headers,
-              cache: "no-store",
-              signal,
-            }
-          );
-
-          const historyData = await historyResponse
-            .json()
-            .catch(() => ({}));
-
-          if (
-            historyResponse.status === 401 ||
-            historyResponse.status === 403
-          ) {
-            throw new Error(
-              "Phiên đăng nhập hết hạn hoặc không có quyền truy cập lịch sử."
-            );
-          }
-
-          if (!historyResponse.ok) {
-            throw new Error(
-              typeof historyData.detail === "string"
-                ? historyData.detail
-                : `Không thể tải lịch sử tiến độ (HTTP ${historyResponse.status}).`
-            );
-          }
-
-          if (!Array.isArray(historyData)) {
-            throw new Error(
-              "Dữ liệu lịch sử tiến độ không đúng định dạng."
-            );
-          }
-
-          allHistory = allHistory.concat(historyData);
-
-          // Neu so ban ghi nho hon PAGE_SIZE thi da het du lieu
-          if (historyData.length < PAGE_SIZE) {
-            break;
-          }
-
-          offset += PAGE_SIZE;
         }
 
         if (signal?.aborted) return;
 
-        setTargets(targetsData);
-        setHistory(allHistory);
+        setTargets(data);
 
-        // Bao toan muc tieu dang chon neu van ton tai
-        const ids = targetsData
+        const ids = data
           .map((item) => String(item.target_id || ""))
           .filter(Boolean);
 
-        setTargetId((previous) =>
-          ids.includes(previous) ? previous : ids[0] || ""
+        setTargetId((current) =>
+          current && ids.includes(current) ? current : ids[0] || ""
         );
-
       } catch (err) {
         if (err.name === "AbortError") return;
 
-        setError(err.message || "Có lỗi khi tải dữ liệu.");
-
-        setHistory([]);
+        setError(err.message || "Có lỗi khi tải danh sách mục tiêu.");
         setTargets([]);
+        setTargetId("");
       } finally {
         if (!signal?.aborted) {
-          setLoading(false);
+          setTargetsLoading(false);
         }
       }
     },
-    [token]
+    [headers, token]
   );
 
-  // 3. TU DONG TAI DU LIEU KHI CO TOKEN
   useEffect(() => {
     const controller = new AbortController();
 
-    loadHistory(controller.signal);
+    loadTargets(controller.signal);
 
-    return () => {
-      controller.abort();
-    };
-  }, [loadHistory]);
+    return () => controller.abort();
+  }, [loadTargets]);
 
-  // 4. DANH SACH MA MUC TIEU
+  // Tải lịch sử của mục tiêu đang chọn.
+  const loadHistory = useCallback(
+    async (id, signal, force = false) => {
+      if (!token || !id) {
+        setHistory([]);
+        setHistoryLoading(false);
+        return;
+      }
+
+      // Nếu đã có dữ liệu trong bộ nhớ thì dùng lại.
+      if (!force && historyCache[id]) {
+        setHistory(historyCache[id]);
+        setHistoryLoading(false);
+        return;
+      }
+
+      setHistoryLoading(true);
+      setError("");
+      setHistory([]);
+
+      try {
+        const params = new URLSearchParams({
+          target_id: id,
+          limit: String(HISTORY_LIMIT),
+          offset: "0",
+        });
+
+        const response = await fetch(
+          `${API}/progress-history?${params}`,
+          {
+            headers,
+            signal,
+          }
+        );
+
+        const data = await readResponse(
+          response,
+          "Không thể tải lịch sử tiến độ"
+        );
+
+        if (!Array.isArray(data)) {
+          throw new Error("Dữ liệu lịch sử tiến độ không đúng định dạng.");
+        }
+
+        if (signal?.aborted) return;
+
+        // Chỉ giữ dữ liệu thuộc mục tiêu đang chọn.
+        const filteredData = data.filter(
+          (item) => String(item.target_id) === String(id)
+        );
+
+        setHistory(filteredData);
+
+        setHistoryCache((previous) => ({
+          ...previous,
+          [id]: filteredData,
+        }));
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        setError(err.message || "Có lỗi khi tải dữ liệu lịch sử.");
+        setHistory([]);
+      } finally {
+        if (!signal?.aborted) {
+          setHistoryLoading(false);
+        }
+      }
+    },
+    [headers, token, historyCache]
+  );
+
+  useEffect(() => {
+    if (!targetId) {
+      setHistory([]);
+      setHistoryLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    loadHistory(targetId, controller.signal);
+
+    return () => controller.abort();
+  }, [targetId, loadHistory]);
+
   const targetIds = useMemo(
     () =>
       [
@@ -204,28 +238,22 @@ export default function ProgressAnalysis({ token }) {
     [targets]
   );
 
-  // 5. KIEM TRA MUC TIEU DANG CHON
-  useEffect(() => {
-    if (!targetIds.includes(targetId)) {
-      setTargetId(targetIds[0] || "");
-    }
-  }, [targetIds, targetId]);
-
-  const selectedTarget = targets.find(
-    (item) => String(item.target_id) === targetId
+  const selectedTarget = useMemo(
+    () =>
+      targets.find(
+        (item) => String(item.target_id) === String(targetId)
+      ),
+    [targets, targetId]
   );
 
-  // 6. LOC DU LIEU LICH SU THEO MUC TIEU
   const chartData = useMemo(
     () =>
       history
         .filter(
-          (item) => String(item.target_id) === targetId
+          (item) => String(item.target_id) === String(targetId)
         )
         .sort((a, b) =>
-          String(a.date || "").localeCompare(
-            String(b.date || "")
-          )
+          String(a.date || "").localeCompare(String(b.date || ""))
         )
         .map((item) => ({
           date: item.date,
@@ -240,22 +268,36 @@ export default function ProgressAnalysis({ token }) {
     [history, targetId]
   );
 
-  // 7. TINH TOAN THONG KE
   const latest = chartData[chartData.length - 1];
 
-  const totalHours = chartData.reduce(
-    (sum, item) => sum + item.hours,
-    0
+  const totalHours = useMemo(
+    () => chartData.reduce((sum, item) => sum + item.hours, 0),
+    [chartData]
   );
 
   const averageHours = chartData.length
     ? totalHours / chartData.length
     : 0;
 
-  // 8. GIAO DIEN
+  const loading = targetsLoading || historyLoading;
+
+  // Làm mới dữ liệu của mục tiêu hiện tại.
+  const handleRefresh = () => {
+    if (!targetId) return;
+
+    setHistoryCache((previous) => {
+      const next = { ...previous };
+      delete next[targetId];
+      return next;
+    });
+
+    const controller = new AbortController();
+
+    loadHistory(targetId, controller.signal, true);
+  };
+
   return (
     <div style={{ padding: 24, width: "100%" }}>
-
       <h2 style={{ marginBottom: 8 }}>
         Phân tích tiến độ học tập theo thời gian
       </h2>
@@ -264,7 +306,6 @@ export default function ProgressAnalysis({ token }) {
         Theo dõi sự thay đổi tiến độ và so sánh với kế hoạch học tập.
       </p>
 
-      {/* CHON MUC TIEU */}
       <div
         style={{
           display: "flex",
@@ -281,8 +322,8 @@ export default function ProgressAnalysis({ token }) {
         <select
           id="analysis-target"
           value={targetId}
-          onChange={(e) => setTargetId(e.target.value)}
-          disabled={loading || targetIds.length === 0}
+          onChange={(event) => setTargetId(event.target.value)}
+          disabled={targetsLoading || targetIds.length === 0}
           style={{
             padding: 10,
             borderRadius: 8,
@@ -312,23 +353,20 @@ export default function ProgressAnalysis({ token }) {
 
         <button
           type="button"
-          onClick={() => loadHistory()}
-          disabled={loading}
+          onClick={handleRefresh}
+          disabled={loading || !targetId}
         >
           {loading ? "Đang tải..." : "Làm mới dữ liệu"}
         </button>
       </div>
 
-      {/* TRANG THAI */}
-      {loading && (
-        <p>Đang tải dữ liệu lịch sử từ FastAPI...</p>
+      {targetsLoading && <p>Đang tải danh sách mục tiêu...</p>}
+
+      {!targetsLoading && historyLoading && (
+        <p>Đang tải lịch sử của mục tiêu {targetId}...</p>
       )}
 
-      {error && (
-        <p style={{ color: "#dc2626" }}>
-          {error}
-        </p>
-      )}
+      {error && <p style={{ color: "#dc2626" }}>{error}</p>}
 
       {!loading && !error && targetIds.length === 0 && (
         <p>Chưa có mục tiêu học tập.</p>
@@ -339,9 +377,8 @@ export default function ProgressAnalysis({ token }) {
           Tiến độ hiện tại của mục tiêu:{" "}
           <strong>
             {formatNumber(selectedTarget.target_completion_pct)}%
-          </strong>.
-          Biểu đồ bên dưới thể hiện các bản ghi lịch sử,
-          không tự thay thế bằng tiến độ hiện tại.
+          </strong>
+          . Biểu đồ bên dưới thể hiện các bản ghi lịch sử.
         </p>
       )}
 
@@ -349,11 +386,8 @@ export default function ProgressAnalysis({ token }) {
         <p>Chưa có dữ liệu lịch sử cho mục tiêu này.</p>
       )}
 
-      {/* KET QUA PHAN TICH */}
       {!loading && !error && latest && (
         <>
-
-          {/* CAC THE THONG KE */}
           <div
             style={{
               display: "grid",
@@ -363,26 +397,11 @@ export default function ProgressAnalysis({ token }) {
             }}
           >
             {[
-              [
-                "Tiến độ thực tế",
-                `${formatNumber(latest.actual)}%`,
-              ],
-              [
-                "Tiến độ kế hoạch",
-                `${formatNumber(latest.planned)}%`,
-              ],
-              [
-                "Chênh lệch",
-                `${formatNumber(latest.gap)} điểm %`,
-              ],
-              [
-                "Tổng giờ học",
-                `${formatNumber(totalHours)} giờ`,
-              ],
-              [
-                "Trung bình mỗi ngày",
-                `${formatNumber(averageHours)} giờ`,
-              ],
+              ["Tiến độ thực tế", `${formatNumber(latest.actual)}%`],
+              ["Tiến độ kế hoạch", `${formatNumber(latest.planned)}%`],
+              ["Chênh lệch", `${formatNumber(latest.gap)} điểm %`],
+              ["Tổng giờ học", `${formatNumber(totalHours)} giờ`],
+              ["Trung bình mỗi ngày", `${formatNumber(averageHours)} giờ`],
             ].map(([label, value]) => (
               <div
                 key={label}
@@ -403,19 +422,13 @@ export default function ProgressAnalysis({ token }) {
                   {label}
                 </div>
 
-                <strong
-                  style={{
-                    fontSize: 22,
-                    color: "#312e81",
-                  }}
-                >
+                <strong style={{ fontSize: 22, color: "#312e81" }}>
                   {value}
                 </strong>
               </div>
             ))}
           </div>
 
-          {/* BIEU DO TIEN DO */}
           <div
             style={{
               background: "#fff",
@@ -431,15 +444,12 @@ export default function ProgressAnalysis({ token }) {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-
                   <XAxis
                     dataKey="label"
                     minTickGap={30}
                     tick={{ fontSize: 11 }}
                   />
-
                   <YAxis domain={[0, 100]} unit="%" />
-
                   <Tooltip />
                   <Legend />
 
@@ -465,7 +475,6 @@ export default function ProgressAnalysis({ token }) {
             </div>
           </div>
 
-          {/* BIEU DO THOI GIAN HOC */}
           <div
             style={{
               background: "#fff",
@@ -481,18 +490,14 @@ export default function ProgressAnalysis({ token }) {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-
                   <XAxis
                     dataKey="label"
                     minTickGap={30}
                     tick={{ fontSize: 11 }}
                   />
-
                   <YAxis />
-
                   <Tooltip />
                   <Legend />
-
                   <Bar
                     dataKey="hours"
                     name="Số giờ học"
@@ -503,7 +508,6 @@ export default function ProgressAnalysis({ token }) {
             </div>
           </div>
 
-          {/* BANG LICH SU */}
           <div
             style={{
               background: "#fff",
@@ -547,40 +551,28 @@ export default function ProgressAnalysis({ token }) {
                 </thead>
 
                 <tbody>
-                  {[...chartData]
-                    .reverse()
-                    .map((item, index) => (
-                      <tr key={`${item.date}-${index}`}>
-                        <td style={{ padding: 10 }}>
-                          {item.label}
-                        </td>
-
-                        <td style={{ padding: 10 }}>
-                          {formatNumber(item.planned)}
-                        </td>
-
-                        <td style={{ padding: 10 }}>
-                          {formatNumber(item.actual)}
-                        </td>
-
-                        <td style={{ padding: 10 }}>
-                          {formatNumber(item.gap)}
-                        </td>
-
-                        <td style={{ padding: 10 }}>
-                          {formatNumber(item.hours)}
-                        </td>
-
-                        <td style={{ padding: 10 }}>
-                          {item.status}
-                        </td>
-                      </tr>
-                    ))}
+                  {[...chartData].reverse().map((item, index) => (
+                    <tr key={`${item.date}-${index}`}>
+                      <td style={{ padding: 10 }}>{item.label}</td>
+                      <td style={{ padding: 10 }}>
+                        {formatNumber(item.planned)}
+                      </td>
+                      <td style={{ padding: 10 }}>
+                        {formatNumber(item.actual)}
+                      </td>
+                      <td style={{ padding: 10 }}>
+                        {formatNumber(item.gap)}
+                      </td>
+                      <td style={{ padding: 10 }}>
+                        {formatNumber(item.hours)}
+                      </td>
+                      <td style={{ padding: 10 }}>{item.status}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
-
         </>
       )}
     </div>

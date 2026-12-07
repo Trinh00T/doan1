@@ -154,11 +154,14 @@ def login(data: LoginRequest):
             detail="Email hoac mat khau khong dung"
         )
 
+    # TAO JWT TOKEN
     expire = datetime.now(timezone.utc) + timedelta(hours=2)
 
     token = jwt.encode(
         {
             "sub": str(user["id"]),
+            "full_name": user["full_name"],
+            "email": user["email"],
             "exp": expire,
             "iss": TOKEN_ISSUER
         },
@@ -195,6 +198,17 @@ def get_current_user(
 
         user_id = int(payload["sub"])
 
+        # LAY THONG TIN TU JWT
+        if (
+            "full_name" in payload
+            and "email" in payload
+        ):
+            return {
+                "id": user_id,
+                "full_name": payload["full_name"],
+                "email": payload["email"]
+            }
+
     except (
         jwt.PyJWTError,
         ValueError,
@@ -206,6 +220,7 @@ def get_current_user(
             detail="Token khong hop le hoac het han"
         )
 
+    # TUONG THICH VOI TOKEN CU
     with get_connection() as conn:
         user = conn.execute(
             """

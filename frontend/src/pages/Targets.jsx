@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { getCachedTargets, invalidateTargets } from "./targetsCache";
 import Tasks from "./Tasks";
 import StudyTime from "./StudyTime";
 import Resources from "./Resources";
@@ -35,6 +36,23 @@ function getValue(item, keys, fallback = "") {
 }
 
 // Lay tien do muc tieu
+// Sap xep ma muc tieu theo so thu tu giam dan: TG0301, TG0300, ... TG0001.
+function compareTargetsDescending(a, b) {
+  const idA = String(getValue(a, ["target_id", "id"], ""));
+  const idB = String(getValue(b, ["target_id", "id"], ""));
+  const matchA = idA.match(/^TG(\\d+)$/i);
+  const matchB = idB.match(/^TG(\\d+)$/i);
+
+  if (matchA && matchB) return Number(matchB[1]) - Number(matchA[1]);
+
+  // Ma UUID duoc sap xep theo thoi diem tao moi nhat.
+  const createdA = new Date(a.created_at || 0).getTime() || 0;
+  const createdB = new Date(b.created_at || 0).getTime() || 0;
+  if (createdA !== createdB) return createdB - createdA;
+
+  return idB.localeCompare(idA, "en", { numeric: true });
+}
+
 function getProgress(item) {
   const value = Number(
     getValue(
@@ -155,6 +173,7 @@ function Targets({ token }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [showCreate, setShowCreate] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState(null);
+  const [detailTab, setDetailTab] = useState("tasks");
   const [editingTarget, setEditingTarget] = useState(null);
   const [deletingTarget, setDeletingTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -219,7 +238,8 @@ function Targets({ token }) {
       setSearch("");
       setStatusFilter("all");
       setSuccessMessage(`Đã thêm mục tiêu ${result.target?.target_id || "mới"} thành công.`);
-      await loadTargets();
+      invalidateTargets(token);
+      await loadTargets(true);
     } catch (err) {
       setSaveError(err.message || "Không thể kết nối Backend.");
     } finally {
@@ -296,7 +316,8 @@ function Targets({ token }) {
       ));
       setEditingTarget(null);
       setSuccessMessage(`Đã cập nhật mục tiêu ${targetId} thành công.`);
-      await loadTargets();
+      invalidateTargets(token);
+      await loadTargets(true);
     } catch (err) {
       setSaveError(err.message || "Không thể kết nối Backend.");
     } finally {
@@ -304,11 +325,8 @@ function Targets({ token }) {
     }
   }
 
-  // Mo hop thoai xac nhan xoa (chi muc tieu tao them)
+  // Mo hop thoai xac nhan xoa muc tieu.
   function openDelete(item) {
-    const id = String(getValue(item, ["target_id", "id"], ""));
-    const isUserCreatedTarget = /^TG[0-9A-F]{32}$/i.test(id);
-    if (!isUserCreatedTarget) return;
     setSelectedTarget(null);
     setEditingTarget(null);
     setShowCreate(false);
@@ -326,9 +344,8 @@ function Targets({ token }) {
       return;
     }
     const targetId = String(getValue(deletingTarget, ["target_id", "id"], ""));
-    const isUserCreatedTarget = /^TG[0-9A-F]{32}$/i.test(targetId);
-    if (!isUserCreatedTarget) {
-      setDeleteError("Không được xóa mục tiêu dữ liệu mẫu.");
+    if (!targetId) {
+      setDeleteError("Không tìm thấy mã mục tiêu cần xóa.");
       return;
     }
 
@@ -351,7 +368,8 @@ function Targets({ token }) {
       ));
       setDeletingTarget(null);
       setSuccessMessage(`Đã xóa mục tiêu ${targetId} thành công.`);
-      await loadTargets();
+      invalidateTargets(token);
+      await loadTargets(true);
     } catch (err) {
       setDeleteError(err.message || "Không thể kết nối Backend.");
     } finally {
@@ -360,7 +378,7 @@ function Targets({ token }) {
   }
 
   // Lay danh sach muc tieu cua tai khoan dang dang nhap
-  async function loadTargets() {
+  async function loadTargets(force = false) {
     setLoading(true);
     setError("");
 
@@ -368,40 +386,16 @@ function Targets({ token }) {
       setTargets([]);
       setError("Không tìm thấy access token. Vui lòng đăng nhập lại.");
       setLoading(false);
-      return;
+      return null;
     }
 
     try {
-      const response = await fetch(`${API}/api/targets`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const detail = result.detail;
-        const message = Array.isArray(detail)
-          ? detail.map((item) => item.msg).join("; ")
-          : typeof detail === "string"
-            ? detail
-            : `Không tải được danh sách mục tiêu (HTTP ${response.status})`;
-        throw new Error(message);
-      }
-
-      const data = Array.isArray(result) ? result : result.targets;
-
-      if (!Array.isArray(data)) {
-        throw new Error("Dữ liệu mục tiêu không hợp lệ");
-      }
-
-      setTargets(data);
+      const data = await getCachedTargets(token, { force });
+      setTargets(Array.isArray(data) ? data : []);
+      return Array.isArray(data) ? data : [];
     } catch (err) {
       setError(err.message || "Không thể kết nối Backend");
+      return null;
     } finally {
       setLoading(false);
     }
@@ -411,8 +405,39 @@ function Targets({ token }) {
     loadTargets();
   }, [token]);
 
+  // =====================================================
+  // DONG BO LAI MUC TIEU SAU KHI CAP NHAT NHIEM VU
+  // =====================================================
+
+  async function handleTaskProgressUpdated(_progress, updatedTargetId) {
+    const currentTargetId = String(
+      updatedTargetId ||
+      getValue(selectedTarget, ["target_id", "id"], "")
+    );
+
+    // Xoa cache cu de tranh hien thi lai tien do truoc khi cap nhat.
+    invalidateTargets(token);
+
+    // Lay lai danh sach moi tu Backend.
+    const latestTargets = await loadTargets(true);
+
+    if (!Array.isArray(latestTargets)) {
+      return;
+    }
+
+    // Cap nhat ca bang danh sach va cua so chi tiet dang mo.
+    const latestTarget = latestTargets.find(
+      (item) =>
+        String(getValue(item, ["target_id", "id"], "")) === currentTargetId
+    );
+
+    if (latestTarget) {
+      setSelectedTarget(latestTarget);
+    }
+  }
+
   // Tim kiem va loc muc tieu
-  const filteredTargets = targets.filter((item) => {
+  const filteredTargets = [...targets].sort(compareTargetsDescending).filter((item) => {
     const keyword = normalizeText(search);
 
     const searchableText = normalizeText(
@@ -540,7 +565,7 @@ function Targets({ token }) {
 
           <button
             type="button"
-            onClick={loadTargets}
+            onClick={() => loadTargets(true)}
             disabled={loading}
             style={{
               display: "flex",
@@ -583,7 +608,7 @@ function Targets({ token }) {
 
             <input
               type="text"
-              placeholder="Tìm mã mục tiêu, sinh viên, tên mục tiêu..."
+              placeholder="Tìm mã mục tiêu, tên mục tiêu, môn học..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{
@@ -641,7 +666,6 @@ function Targets({ token }) {
               <thead>
                 <tr>
                   <th>Mã mục tiêu</th>
-                  <th>Sinh viên</th>
                   <th>Tên mục tiêu</th>
                   <th>Môn học</th>
                   <th>Hạn hoàn thành</th>
@@ -656,9 +680,7 @@ function Targets({ token }) {
                   const progress = getProgress(item);
                   const status = getStatus(item);
                   const targetId = String(getValue(item, ["target_id", "id"], ""));
-                  // Chi cho phep xoa muc tieu moi tao (ma TG + UUID 32 ky tu).
-                  const canDelete = /^TG[0-9A-F]{32}$/i.test(targetId);
-
+                  // Hien thi chuc nang xoa cho tat ca muc tieu.
                   return (
                     <tr
                       key={
@@ -675,15 +697,6 @@ function Targets({ token }) {
                             "—"
                           )}
                         </b>
-                      </td>
-
-                      {/* SINH VIEN */}
-                      <td>
-                        {getValue(
-                          item,
-                          ["student_id"],
-                          "—"
-                        )}
                       </td>
 
                       {/* TEN MUC TIEU */}
@@ -809,8 +822,7 @@ function Targets({ token }) {
                         >
                           <Pencil size={16} /> Chỉnh sửa
                         </button>
-                        {canDelete && (
-                          <button
+                        <button
                             type="button"
                             onClick={() => openDelete(item)}
                             style={{
@@ -821,8 +833,7 @@ function Targets({ token }) {
                             }}
                           >
                             <Trash2 size={16} /> Xóa
-                          </button>
-                        )}
+                        </button>
                         </div>
                       </td>
                     </tr>
@@ -891,10 +902,17 @@ function Targets({ token }) {
         <div
           role="presentation"
           style={{
-            position: "fixed", inset: 0, zIndex: 1100,
-            background: "rgba(15, 23, 42, 0.55)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            padding: 16
+            position: "fixed",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 304,
+            zIndex: 1100,
+            background: "#fff",
+            display: "flex",
+            alignItems: "stretch",
+            justifyContent: "stretch",
+            padding: 0
           }}
         >
           <div
@@ -902,15 +920,28 @@ function Targets({ token }) {
             aria-modal="true"
             aria-labelledby="target-detail-title"
             style={{
-              width: "100%", maxWidth: 600, maxHeight: "90vh",
-              overflowY: "auto", background: "#fff", borderRadius: 14,
-              padding: 24, boxShadow: "0 20px 50px #0002"
+              width: "100%",
+              maxWidth: "none",
+              height: "100%",
+              maxHeight: "none",
+              overflowY: "auto",
+              overflowX: "hidden",
+              background: "#fff",
+              borderRadius: 0,
+              padding: 32,
+              boxShadow: "none",
+              boxSizing: "border-box"
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <h2 id="target-detail-title" style={{ margin: 0, fontSize: 22 }}>
-                Chi tiết mục tiêu học tập
-              </h2>
+              <div>
+                <h2 id="target-detail-title" style={{ margin: 0, fontSize: 22 }}>
+                  Mục tiêu {getValue(selectedTarget, ["target_id", "id"], "")}
+                </h2>
+                <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 14 }}>
+                  Theo dõi nhiệm vụ và thời gian học trong cùng một nơi
+                </p>
+              </div>
               <button
                 type="button"
                 aria-label="Đóng chi tiết mục tiêu"
@@ -947,17 +978,38 @@ function Targets({ token }) {
               </p>
             </div>
 
-            <div style={{ marginTop: 20 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                <strong>Tiến độ thực hiện</strong>
-                <strong>{getProgress(selectedTarget).toFixed(2)}%</strong>
+            <div style={{
+              marginTop: 20, padding: 18, borderRadius: 16,
+              background: "#f5f3ff"
+            }}>
+              <div style={{
+                display: "flex", justifyContent: "space-between",
+                alignItems: "center", gap: 12, marginBottom: 14
+              }}>
+                <strong style={{ color: "#312e81" }}>Tiến độ mục tiêu</strong>
+                <span style={{
+                  padding: "6px 12px", borderRadius: 20, fontSize: 12,
+                  fontWeight: 700, ...statusColors[getStatus(selectedTarget)]
+                }}>
+                  {statusLabels[getStatus(selectedTarget)]}
+                </span>
               </div>
-              <div style={{ height: 9, borderRadius: 20, background: "#e2e8f0", overflow: "hidden" }}>
+              <div style={{
+                height: 10, borderRadius: 20, background: "#e0e7ff",
+                overflow: "hidden", marginBottom: 12
+              }}>
                 <div style={{
                   width: `${getProgress(selectedTarget)}%`, height: "100%",
                   borderRadius: 20,
-                  background: getProgress(selectedTarget) >= 100 ? "#16a34a" : "#3979e8"
+                  background: getProgress(selectedTarget) >= 100 ? "#16a34a" : "#a100f2",
+                  transition: "width .25s ease"
                 }} />
+              </div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                <strong style={{ fontSize: 26, color: "#312e81" }}>
+                  {Math.round(getProgress(selectedTarget))}%
+                </strong>
+                <span style={{ color: "#64748b", fontSize: 13 }}>Tiến độ hoàn thành</span>
               </div>
             </div>
 
@@ -968,16 +1020,59 @@ function Targets({ token }) {
               </span>
             </div>
 
-            {/* Nhiem vu thuoc muc tieu dang xem */}
-            <div style={{ marginTop: 24 }}>
-              <Tasks
-                token={token}
-                targetId={String(getValue(selectedTarget, ["target_id", "id"], ""))}
-              />
-              <StudyTime
-                token={token}
-                targetId={String(getValue(selectedTarget, ["target_id", "id"], ""))}
-              />
+            {/* Gop Nhiem vu va Gio hoc vao mot khung co tab */}
+            <div style={{
+              marginTop: 24, border: "1px solid #e2e8f0",
+              borderRadius: 16, padding: 18, background: "#fff"
+            }}>
+              <div style={{
+                display: "flex", gap: 24, borderBottom: "1px solid #e2e8f0",
+                marginBottom: 18
+              }}>
+                <button
+                  type="button"
+                  onClick={() => setDetailTab("tasks")}
+                  style={{
+                    padding: "0 12px 13px", border: 0,
+                    borderBottom: detailTab === "tasks" ? "3px solid #a100f2" : "3px solid transparent",
+                    background: "transparent",
+                    color: detailTab === "tasks" ? "#a100f2" : "#64748b",
+                    fontWeight: 700, cursor: "pointer", fontSize: 15
+                  }}
+                >
+                  Nhiệm vụ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailTab("study")}
+                  style={{
+                    padding: "0 12px 13px", border: 0,
+                    borderBottom: detailTab === "study" ? "3px solid #a100f2" : "3px solid transparent",
+                    background: "transparent",
+                    color: detailTab === "study" ? "#a100f2" : "#64748b",
+                    fontWeight: 700, cursor: "pointer", fontSize: 15
+                  }}
+                >
+                  Giờ học
+                </button>
+              </div>
+
+              {detailTab === "tasks" ? (
+                <Tasks
+                  token={token}
+                  targetId={String(getValue(selectedTarget, ["target_id", "id"], ""))}
+                  onProgressUpdated={handleTaskProgressUpdated}
+                />
+              ) : (
+                <StudyTime
+                  token={token}
+                  targetId={String(getValue(selectedTarget, ["target_id", "id"], ""))}
+                />
+              )}
+            </div>
+
+            {/* Giu nguyen chuc nang quan ly tai nguyen */}
+            <div style={{ marginTop: 18 }}>
               <Resources
                 token={token}
                 targetId={String(getValue(selectedTarget, ["target_id", "id"], ""))}
